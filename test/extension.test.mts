@@ -1,0 +1,128 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { accounts, applyLimits, login, resetLimit, setLimit, use } from '../lib/extension.mts';
+import { config, LIST, switched } from './fixtures.mts';
+
+// A cswap that answers each command line from `answers` and records it; an Error answer fails the call with its message.
+const fake = (answers: Record<string, string | Error>) => {
+  const ran: string[] = [];
+  const run = async (args: readonly string[]): Promise<string> => {
+    const line = args.join(' ');
+    ran.push(line);
+    const answer = answers[line];
+    if (answer === undefined) throw new Error(`unexpected cswap ${line}`);
+    if (answer instanceof Error) throw answer;
+    return answer;
+  };
+  return { run, ran };
+};
+
+const READS = { 'list --json': LIST, 'config list --json': config(95, null) };
+
+test('accounts: one row per account with its usage beside its lines and its own limit, and no address', async () => {
+  const { run } = fake(READS);
+  const table = await accounts(run, Date.parse('2026-12-17T10:00:00Z'));
+  assert.deepEqual(table, {
+    columns: ['Account', 'Active', 'Status', '5-hour usage', 'Weekly usage', '5-hour limit', 'Sign-in'],
+    rows: [
+      ['1', true, 'ok', '42% of 80%', '61.5% of 80%', '80%', 'ok'],
+      ['2', false, 'relogin_required', null, null, 'uses global', 'needed: cswap login 2'],
+      ['3', false, 'off', '0% of 95%', '9% of 95%', 'uses global', 'ok'],
+      ['4', false, 'token_expired', null, null, 'uses global', 'needed: cswap login 4'],
+    ],
+  });
+  assert.doesNotMatch(JSON.stringify(table), /@/);
+});
+
+test('accounts: a set weekly limit is every account weekly line', async () => {
+  const { run } = fake({ ...READS, 'config list --json': config(95, 90) });
+  const { rows } = await accounts(run, Date.parse('2026-12-17T10:00:00Z'));
+  assert.deepEqual(rows[0]?.slice(3, 5), ['42% of 80%', '61.5% of 90%']);
+});
+
+test('use: switches to the row account and refuses one that is off or needs a sign-in before switching', async () => {
+  const { run, ran } = fake({ ...READS, 'switch 1 --json': switched(1) });
+  assert.deepEqual(await use(run, { row: '1' }), { done: 'Account 1 is the active account.' });
+  assert.deepEqual(ran, ['list --json', 'switch 1 --json']);
+  await assert.rejects(use(run, { row: '3' }), /account 3 is off/);
+  await assert.rejects(use(run, { row: '2' }), /account 2 needs a new sign-in: run cswap login 2/);
+  await assert.rejects(use(run, { row: '7' }), /cswap has no account 7/);
+  assert.deepEqual(ran, ['list --json', 'switch 1 --json', 'list --json', 'list --json', 'list --json']);
+});
+
+test('use: an account key other than a slot number never reaches cswap', async () => {
+  const { run, ran } = fake(READS);
+  for (const row of ['0', '-1', '1 --force', 'work@example.com', 1, null]) {
+    await assert.rejects(use(run, { row }), /the row key must be an account number/);
+  }
+  assert.deepEqual(ran, []);
+});
+
+test('use: a switch that lands on another account fails', async () => {
+  const { run } = fake({ ...READS, 'switch 1 --json': switched(4) });
+  await assert.rejects(use(run, { row: '1' }), /cswap switched to account 4, not 1/);
+});
+
+test('set-limit: sets the account own 5-hour limit, checks 0 to 100 first and shows cswap range error', async () => {
+  const { run, ran } = fake({
+    'threshold 1 85.5': '',
+    'threshold 1 20': new Error('Error: threshold must be between 40 and 99.9 (work@example.com)'),
+  });
+  assert.deepEqual(await setLimit(run, { row: '1', input: 85.5 }), { done: 'Account 1 switches away at 85.5% of its 5-hour usage.' });
+  await assert.rejects(setLimit(run, { row: '1', input: 20 }), /^Error: threshold must be between 40 and 99\.9 \(<address>\)$/);
+  for (const input of [101, -1, '85', null]) {
+    await assert.rejects(setLimit(run, { row: '1', input }), /the limit must be a number from 0 to 100/);
+  }
+  assert.deepEqual(ran, ['threshold 1 85.5', 'threshold 1 20']);
+});
+
+test('reset-limit: the account uses the global limit again', async () => {
+  const { run, ran } = fake({ 'threshold 1 --unset': '' });
+  assert.deepEqual(await resetLimit(run, { row: '1' }), { done: 'Account 1 uses the global 5-hour limit.' });
+  assert.deepEqual(ran, ['threshold 1 --unset']);
+});
+
+test('login: reports the command to run and starts nothing', async () => {
+  const { run, ran } = fake({});
+  assert.deepEqual(await login(run, { row: '2' }), { command: 'cswap login 2', done: 'Run cswap login 2 in a terminal to sign in to account 2 again.' });
+  assert.deepEqual(ran, []);
+});
+
+test('apply-limits: writes the stored global limits with cswap config set, and refuses when none is stored', async () => {
+  const { run, ran } = fake({ 'config set autoswitch.threshold 90': '', 'config set autoswitch.weeklyThreshold 97.5': '' });
+  assert.deepEqual(await applyLimits(run, { 'five-hour-limit': 90, 'weekly-limit': 97.5 }), {
+    done: 'cswap switches away at 90% of the 5-hour usage and 97.5% of the weekly usage.',
+  });
+  assert.deepEqual(ran, ['config set autoswitch.threshold 90', 'config set autoswitch.weeklyThreshold 97.5']);
+  await assert.rejects(applyLimits(run, {}), /set five-hour-limit or weekly-limit first/);
+  await assert.rejects(applyLimits(run, { 'five-hour-limit': 120 }), /five-hour-limit must be a number from 0 to 100/);
+});
+
+test('the command reads its row from its JSON argument and its settings from stdin, as cedarloom ext run passes them', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'cedarloom-cswap-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  // A cswap on PATH that records its arguments and prints the list.
+  const log = join(dir, 'ran.log');
+  const list = join(dir, 'list.json');
+  writeFileSync(list, LIST);
+  writeFileSync(join(dir, 'cswap'), `#!/bin/sh\necho "$*" >> "${log}"\n[ "$1" = list ] && cat "${list}"\nexit 0\n`);
+  chmodSync(join(dir, 'cswap'), 0o755);
+  const bin = fileURLToPath(new URL('../bin/cswap.mts', import.meta.url));
+  const env = { PATH: `${dir}:${process.env['PATH'] ?? ''}`, HOME: dir };
+  const reset = execFileSync(bin, ['reset-limit', '{"row":"1"}'], { env, input: '{}\n', encoding: 'utf8' });
+  assert.deepEqual(JSON.parse(reset), { done: 'Account 1 uses the global 5-hour limit.' });
+  const applied = execFileSync(bin, ['apply-limits'], { env, input: '{"five-hour-limit":90}\n', encoding: 'utf8' });
+  assert.deepEqual(JSON.parse(applied), { done: 'cswap switches away at 90% of the 5-hour usage.' });
+  const refused = spawnSync(bin, ['use', '{"row":"1 --force"}'], { env, input: '{}\n', encoding: 'utf8' });
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /the row key must be an account number/);
+  const unknown = spawnSync(bin, ['purge'], { env, input: '{}\n', encoding: 'utf8' });
+  assert.equal(unknown.status, 1);
+  assert.match(unknown.stderr, /no command purge/);
+  assert.equal(execFileSync('cat', [log], { encoding: 'utf8' }), 'threshold 1 --unset\nconfig set autoswitch.threshold 90\n');
+});
