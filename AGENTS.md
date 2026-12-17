@@ -1,13 +1,24 @@
 # AGENTS.md
 
-This repository holds the cswap extension of CedarLoom. Its manifest, `cedarloom-extension.json` at the root, arrives with the extension and follows the Extensions page of the CedarLoom docs.
+This repository holds the cswap extension of CedarLoom: `cedarloom-extension.json` is its manifest (the contract is the Extensions page of the CedarLoom docs), `bin/cswap.mts` the one program its commands and actions run, `lib/extension.mts` what each does and `lib/cswap.mts` how cswap runs. CedarLoom runs the TypeScript directly: there is no build step.
+
+## Commands
+
+- `npm ci --ignore-scripts`: installs TypeScript, the Node.js typings, Oxlint and `oxlint-tsgolint`.
+- `npm run typecheck`: checks that every tracked tsconfig meets the strict standard (`scripts/tsconfig-standard.mjs`), then typechecks.
+- `npm run lint`: Oxlint with type-aware rules and the size limits in `.oxlintrc.json`.
+- `npm test`: the tests in `test/`, against a fake cswap.
+
+CI runs these on Node.js 26 and 22.18.0, plus actionlint, `reuse lint`, zizmor and the em dash and emoji check, through `.github/workflows/checks.yml`.
 
 ## Rules
 
-- Pull request titles follow Conventional Commits (`feat:`, `fix:`, `chore:` ...): main is squash-merged and release-please builds the changelog and the `vX.Y.Z` tag from them.
+- Pull request titles follow Conventional Commits (`feat:`, `fix:`, `chore:` ...): main is squash-merged and release-please builds the changelog, the `vX.Y.Z` tag and the version in `cedarloom-extension.json` from them.
 - Every action and reusable workflow is pinned to a full commit SHA with its version comment; each job gets the least `permissions` it needs.
 - No em dashes or emojis in tracked text.
 - Every file is MIT through `REUSE.toml`.
+- An action that changes something says so in its description; the CedarLoom app asks before it runs one. No output names an account's address.
+- Add a test only when it fails with the change reverted, hardcodes its expected values and runs at the layer that owns the behavior.
 - The README, release notes and the extension's descriptions and views name no other tool or product than cswap and CedarLoom; attribution is only "Eike Landin maintains cedarloom-cswap".
 
 ## Release App
