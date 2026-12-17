@@ -1,8 +1,8 @@
 # cedarloom-cswap
 
-A CedarLoom extension for the accounts cswap manages. Its accounts view shows each account's 5-hour and weekly usage beside the limit cswap switches away at, its own 5-hour limit, and whether it needs a new sign-in. From the view you switch to an account, set or clear its own limit, and write the global limits. It runs only as the child processes `cedarloom ext run` starts, and the CedarLoom app draws the view from the JSON they print.
+[![Sponsor](https://img.shields.io/badge/Sponsor-eikelandin-db61a2?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/eikelandin)
 
-Eike Landin maintains cedarloom-cswap.
+A CedarLoom extension for the accounts cswap manages. Its accounts view shows each account's 5-hour and weekly usage beside the limit cswap switches away at, its own 5-hour limit, and whether it needs a new sign-in. From the view you switch to an account, set or clear its own limit, and write the global limits. It runs only as the child processes `cedarloom ext run` starts, and the CedarLoom app draws the view from the JSON they print.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/accounts-dark.png">
