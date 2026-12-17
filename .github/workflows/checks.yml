@@ -56,10 +56,37 @@ jobs:
           if [ "$rc" -eq 0 ]; then echo "::error::em dash or emoji found"; exit 1; fi
           if [ "$rc" -ne 1 ]; then echo "::error::git grep failed ($rc)"; exit 1; fi
 
+  node:
+    if: github.repository == 'CedarLoom/cedarloom-cswap'
+    strategy:
+      fail-fast: false
+      matrix:
+        # 22.18.0 is the lowest Node.js that strips TypeScript types by default, which the extension runs on.
+        node: ['26.15.0', '22.18.0']
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Install
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Test
+        run: npm test
+
   # Required check: passes when every needed job passed.
   checks:
     if: always() && github.repository == 'CedarLoom/cedarloom-cswap'
-    needs: [repository]
+    needs: [repository, node]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}

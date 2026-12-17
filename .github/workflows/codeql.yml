@@ -1,0 +1,23 @@
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '37 4 * * 3'
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  analyze:
+    if: github.repository == 'CedarLoom/cedarloom-cswap' && github.event.repository.visibility == 'public'
+    uses: CedarLoom/.github/.github/workflows/reusable-codeql.yml@988b977e56377ac0def6d3669a2660260e707820 # v2.0.0
+    permissions:
+      contents: read
+      security-events: write

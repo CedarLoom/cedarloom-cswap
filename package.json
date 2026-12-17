@@ -1,0 +1,20 @@
+{
+  "name": "cedarloom-cswap",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "typecheck": "node scripts/tsconfig-standard.mjs && tsc -p tsconfig.json",
+    "lint": "oxlint",
+    "test": "node --test test/*.test.mts"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "oxlint": "1.97.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "typescript": "7.0.2"
+  }
+}

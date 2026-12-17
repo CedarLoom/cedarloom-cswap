@@ -24,7 +24,7 @@ const fake = (answers: Record<string, string | Error>) => {
 
 const READS = { 'list --json': LIST, 'config list --json': config(95, null) };
 
-test('accounts: one row per account with its usage beside its lines and its own limit, and no address', async () => {
+await test('accounts: one row per account with its usage beside its lines and its own limit, and no address', async () => {
   const { run } = fake(READS);
   const table = await accounts(run, Date.parse('2026-12-17T10:00:00Z'));
   assert.deepEqual(table, {
@@ -39,13 +39,13 @@ test('accounts: one row per account with its usage beside its lines and its own 
   assert.doesNotMatch(JSON.stringify(table), /@/);
 });
 
-test('accounts: a set weekly limit is every account weekly line', async () => {
+await test('accounts: a set weekly limit is every account weekly line', async () => {
   const { run } = fake({ ...READS, 'config list --json': config(95, 90) });
   const { rows } = await accounts(run, Date.parse('2026-12-17T10:00:00Z'));
   assert.deepEqual(rows[0]?.slice(3, 5), ['42% of 80%', '61.5% of 90%']);
 });
 
-test('use: switches to the row account and refuses one that is off or needs a sign-in before switching', async () => {
+await test('use: switches to the row account and refuses one that is off or needs a sign-in before switching', async () => {
   const { run, ran } = fake({ ...READS, 'switch 1 --json': switched(1) });
   assert.deepEqual(await use(run, { row: '1' }), { done: 'Account 1 is the active account.' });
   assert.deepEqual(ran, ['list --json', 'switch 1 --json']);
@@ -55,45 +55,45 @@ test('use: switches to the row account and refuses one that is off or needs a si
   assert.deepEqual(ran, ['list --json', 'switch 1 --json', 'list --json', 'list --json', 'list --json']);
 });
 
-test('use: an account key other than a slot number never reaches cswap', async () => {
+await test('use: an account key other than a slot number never reaches cswap', async () => {
   const { run, ran } = fake(READS);
-  for (const row of ['0', '-1', '1 --force', 'work@example.com', 1, null]) {
-    await assert.rejects(use(run, { row }), /the row key must be an account number/);
-  }
+  await Promise.all(
+    ['0', '-1', '1 --force', 'work@example.com', 1, null].map((row) => assert.rejects(use(run, { row }), /the row key must be an account number/)),
+  );
   assert.deepEqual(ran, []);
 });
 
-test('use: a switch that lands on another account fails', async () => {
+await test('use: a switch that lands on another account fails', async () => {
   const { run } = fake({ ...READS, 'switch 1 --json': switched(4) });
   await assert.rejects(use(run, { row: '1' }), /cswap switched to account 4, not 1/);
 });
 
-test('set-limit: sets the account own 5-hour limit, checks 0 to 100 first and shows cswap range error', async () => {
+await test('set-limit: sets the account own 5-hour limit, checks 0 to 100 first and shows cswap range error', async () => {
   const { run, ran } = fake({
     'threshold 1 85.5': '',
     'threshold 1 20': new Error('Error: threshold must be between 40 and 99.9 (work@example.com)'),
   });
   assert.deepEqual(await setLimit(run, { row: '1', input: 85.5 }), { done: 'Account 1 switches away at 85.5% of its 5-hour usage.' });
-  await assert.rejects(setLimit(run, { row: '1', input: 20 }), /^Error: threshold must be between 40 and 99\.9 \(<address>\)$/);
-  for (const input of [101, -1, '85', null]) {
-    await assert.rejects(setLimit(run, { row: '1', input }), /the limit must be a number from 0 to 100/);
-  }
+  await assert.rejects(setLimit(run, { row: '1', input: 20 }), { message: 'Error: threshold must be between 40 and 99.9 (<address>)' });
+  await Promise.all(
+    [101, -1, '85', null].map((input) => assert.rejects(setLimit(run, { row: '1', input }), /the limit must be a number from 0 to 100/)),
+  );
   assert.deepEqual(ran, ['threshold 1 85.5', 'threshold 1 20']);
 });
 
-test('reset-limit: the account uses the global limit again', async () => {
+await test('reset-limit: the account uses the global limit again', async () => {
   const { run, ran } = fake({ 'threshold 1 --unset': '' });
   assert.deepEqual(await resetLimit(run, { row: '1' }), { done: 'Account 1 uses the global 5-hour limit.' });
   assert.deepEqual(ran, ['threshold 1 --unset']);
 });
 
-test('login: reports the command to run and starts nothing', async () => {
+await test('login: reports the command to run and starts nothing', async () => {
   const { run, ran } = fake({});
   assert.deepEqual(await login(run, { row: '2' }), { command: 'cswap login 2', done: 'Run cswap login 2 in a terminal to sign in to account 2 again.' });
   assert.deepEqual(ran, []);
 });
 
-test('apply-limits: writes the stored global limits with cswap config set, and refuses when none is stored', async () => {
+await test('apply-limits: writes the stored global limits with cswap config set, and refuses when none is stored', async () => {
   const { run, ran } = fake({ 'config set autoswitch.threshold 90': '', 'config set autoswitch.weeklyThreshold 97.5': '' });
   assert.deepEqual(await applyLimits(run, { 'five-hour-limit': 90, 'weekly-limit': 97.5 }), {
     done: 'cswap switches away at 90% of the 5-hour usage and 97.5% of the weekly usage.',
@@ -103,7 +103,7 @@ test('apply-limits: writes the stored global limits with cswap config set, and r
   await assert.rejects(applyLimits(run, { 'five-hour-limit': 120 }), /five-hour-limit must be a number from 0 to 100/);
 });
 
-test('the command reads its row from its JSON argument and its settings from stdin, as cedarloom ext run passes them', (t) => {
+await test('the command reads its row from its JSON argument and its settings from stdin, as cedarloom ext run passes them', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'cedarloom-cswap-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   // A cswap on PATH that records its arguments and prints the list.
