@@ -140,15 +140,15 @@ async function command(run: Run, args: readonly string[]): Promise<void> {
 }
 
 /** Makes the row's account the active one; refuses one that is off or needs a new sign-in, as cswap would switch to it. */
-export async function use(run: Run, { row }: RowCall): Promise<{ done: string }> {
+export async function use(run: Run, { row }: RowCall, now = Date.now()): Promise<{ done: string }> {
   const slot = slotOf(row);
-  const account = (await listed(run, Date.now())).find((a) => String(a.number) === slot);
+  const account = (await listed(run, now)).find((a) => String(a.number) === slot);
   if (!account) throw new Error(`cswap has no account ${slot}`);
   if (account.off) throw new Error(`account ${slot} is off: cswap enable ${slot} first`);
   if (account.signIn) throw new Error(`account ${slot} needs a new sign-in: run cswap login ${slot}`);
   const to = payload(await run(['switch', slot, '--json']), 'switch');
   const number = isObject(to['to']) ? to['to']['number'] : undefined;
-  if (to['switched'] !== true && !account.active) throw new Error(masked(`cswap did not switch: ${String(to['message'])}`));
+  if (to['switched'] !== true && to['reason'] !== 'already-active') throw new Error(masked(`cswap did not switch: ${String(to['message'])}`));
   if (String(number) !== slot) throw new Error(`cswap switched to account ${String(number)}, not ${slot}`);
   return { done: `Account ${slot} is the active account.` };
 }

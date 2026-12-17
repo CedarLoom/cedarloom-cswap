@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { accounts, applyLimits, login, resetLimit, setLimit, use } from '../lib/extension.mts';
-import { config, LIST, switched } from './fixtures.mts';
+import { config, expiringList, LIST, notSwitched, switched } from './fixtures.mts';
 
 // A cswap that answers each command line from `answers` and records it; an Error answer fails the call with its message.
 const fake = (answers: Record<string, string | Error>) => {
@@ -66,6 +66,31 @@ await test('use: an account key other than a slot number never reaches cswap', a
 await test('use: a switch that lands on another account fails', async () => {
   const { run } = fake({ ...READS, 'switch 1 --json': switched(4) });
   await assert.rejects(use(run, { row: '1' }), /cswap switched to account 4, not 1/);
+});
+
+await test('use: accepts a matching already-active response even when list saw the account inactive, and rejects other refusals', async () => {
+  const { run } = fake({
+    ...READS,
+    'switch 4 --json': notSwitched(4, 'already-active', 'Already on Account-4 (spare@example.com)'),
+    'switch 1 --json': notSwitched(1, 'blocked', 'Switch blocked (work@example.com)'),
+  });
+  assert.deepEqual(await use(run, { row: '4' }), { done: 'Account 4 is the active account.' });
+  await assert.rejects(use(run, { row: '1' }), { message: 'cswap did not switch: Switch blocked (<address>)' });
+  const wrongDest = fake({
+    ...READS,
+    'switch 4 --json': notSwitched(1, 'already-active', 'Already on Account-1 (work@example.com)'),
+  });
+  await assert.rejects(use(wrongDest.run, { row: '4' }), /cswap switched to account 1, not 4/);
+});
+
+await test('use: refuses an account whose stored login has expired at the given clock time', async () => {
+  const { run, ran } = fake({
+    'list --json': expiringList('2026-12-18T00:00:00Z'),
+    'switch 1 --json': switched(1),
+  });
+  assert.deepEqual(await use(run, { row: '1' }, Date.parse('2026-12-17T23:59:59Z')), { done: 'Account 1 is the active account.' });
+  await assert.rejects(use(run, { row: '1' }, Date.parse('2026-12-18T00:00:00Z')), /account 1 needs a new sign-in: run cswap login 1/);
+  assert.deepEqual(ran, ['list --json', 'switch 1 --json', 'list --json']);
 });
 
 await test('set-limit: sets the account own 5-hour limit, checks 0 to 100 first and shows cswap range error', async () => {
