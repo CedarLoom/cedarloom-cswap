@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -143,7 +143,7 @@ await test('the command reads its row from its JSON argument and its settings fr
     assert.equal(unknown.stderr, `cswap extension: no command ${name}\n`);
   }
   assert.equal(
-    execFileSync('cat', [log], { encoding: 'utf8' }),
+    readFileSync(log, 'utf8'),
     'threshold 1 --unset\nconfig set autoswitch.threshold 90\nlist --json\nswitch 1 --json\n',
   );
 });
