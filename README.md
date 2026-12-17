@@ -4,6 +4,11 @@ A CedarLoom extension for the accounts cswap manages. Its accounts view shows ea
 
 Eike Landin maintains cedarloom-cswap.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/accounts-dark.png">
+  <img alt="The accounts view in the CedarLoom app: four accounts with their usage, limits, sign-in state and row actions, from sample data." src="docs/images/accounts-light.png">
+</picture>
+
 ## Install
 
 You need cswap 1.7 or later on your `PATH` and a CedarLoom whose extensions take row actions.
