@@ -1,0 +1,20 @@
+name: PR title
+
+# Pull requests into main are squash-merged with their title as the commit message. Keep the job named `conventional`:
+# the required check is `conventional / conventional`.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  conventional:
+    if: github.repository == 'CedarLoom/cedarloom-cswap'
+    uses: CedarLoom/.github/.github/workflows/reusable-pr-title.yml@988b977e56377ac0def6d3669a2660260e707820 # v2.0.0
+    permissions:
+      pull-requests: read
