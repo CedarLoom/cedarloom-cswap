@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This repository holds the cswap extension of CedarLoom: `cedarloom-extension.json` at the root is its manifest, read by `cedarloom ext` (the contract is the Extensions page of the CedarLoom docs).
+This repository holds the cswap extension of CedarLoom. Its manifest, `cedarloom-extension.json` at the root, arrives with the extension and follows the Extensions page of the CedarLoom docs.
 
 ## Rules
 
@@ -8,7 +8,7 @@ This repository holds the cswap extension of CedarLoom: `cedarloom-extension.jso
 - Every action and reusable workflow is pinned to a full commit SHA with its version comment; each job gets the least `permissions` it needs.
 - No em dashes or emojis in tracked text.
 - Every file is MIT through `REUSE.toml`.
-- Public text names no other tool or product than cswap and CedarLoom; attribution is only "Eike Landin maintains cedarloom-cswap".
+- The README, release notes and the extension's descriptions and views name no other tool or product than cswap and CedarLoom; attribution is only "Eike Landin maintains cedarloom-cswap".
 
 ## Release App
 
