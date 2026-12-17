@@ -13,6 +13,8 @@ type Cell = string | boolean | null;
 const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isPercent = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100;
 const percent = (value: number): string => `${Number(value.toFixed(1))}%`;
+// A limit as it was written, every digit kept.
+const exact = (value: number): string => `${value}%`;
 const SLOT = /^[1-9]\d{0,5}$/;
 
 /** Hides every address in a text cswap printed. */
@@ -59,9 +61,10 @@ type Account = {
 // A usage window's percent, or null without one.
 const used = (window: unknown): number | null => (isObject(window) && isPercent(window['pct']) ? window['pct'] : null);
 
-// Whether an account needs a new sign-in: cswap says so, or its stored login has expired.
+// Whether an account needs a new sign-in: cswap says its refresh token is dead, or its stored login has expired. An expired
+// access token (`token_expired`) is not one: cswap refreshes it on a later pass.
 const needsSignIn = (status: string, expires: unknown, now: number): boolean =>
-  status === 'relogin_required' || status === 'token_expired' || (typeof expires === 'string' && Date.parse(expires) <= now);
+  status === 'relogin_required' || (typeof expires === 'string' && Date.parse(expires) <= now);
 
 // One account of `cswap list --json`, read without its address.
 function accountOf(entry: unknown, now: number): Account {
@@ -114,10 +117,11 @@ export async function accounts(run: Run, now = Date.now()): Promise<{ columns: s
   return { columns: COLUMNS, rows };
 }
 
-// The account number a row key names; anything else never reaches cswap.
+// The account number a row key names, as text or as a number; anything else never reaches cswap.
 function slotOf(row: unknown): string {
-  if (typeof row !== 'string' || !SLOT.test(row)) throw new Error('the row key must be an account number');
-  return row;
+  const slot = typeof row === 'number' && Number.isSafeInteger(row) ? String(row) : row;
+  if (typeof slot !== 'string' || !SLOT.test(slot)) throw new Error('the row key must be an account number');
+  return slot;
 }
 
 // A limit in percent from 0 to 100; cswap checks its own narrower range.
@@ -154,7 +158,7 @@ export async function setLimit(run: Run, { row, input }: RowCall): Promise<{ don
   const slot = slotOf(row);
   const limit = limitOf(input, 'the limit');
   await command(run, ['threshold', slot, String(limit)]);
-  return { done: `Account ${slot} switches away at ${percent(limit)} of its 5-hour usage.` };
+  return { done: `Account ${slot} switches away at ${exact(limit)} of its 5-hour usage.` };
 }
 
 /** Clears the row's account's own limit: it uses the global one again. */
@@ -178,12 +182,22 @@ export async function applyLimits(run: Run, settings: Json): Promise<{ done: str
   const five = settings['five-hour-limit'];
   const weekly = settings['weekly-limit'];
   if (five === undefined && weekly === undefined) throw new Error('set five-hour-limit or weekly-limit first: cedarloom ext set cswap five-hour-limit 90');
-  // Both are checked before either is written.
+  // Both are checked from 0 to 100 before either is written; cswap checks its own range as it writes each.
   const writes = [
     ...(five === undefined ? [] : [{ key: 'autoswitch.threshold', limit: limitOf(five, 'five-hour-limit'), of: 'the 5-hour usage' }]),
     ...(weekly === undefined ? [] : [{ key: 'autoswitch.weeklyThreshold', limit: limitOf(weekly, 'weekly-limit'), of: 'the weekly usage' }]),
   ];
-  // One after the other: cswap keeps both in one settings file.
-  await writes.reduce((before, { key, limit }) => before.then(() => command(run, ['config', 'set', key, String(limit)])), Promise.resolve());
-  return { done: `cswap switches away at ${writes.map(({ limit, of }) => `${percent(limit)} of ${of}`).join(' and ')}.` };
+  const lines = (done: typeof writes): string => done.map(({ limit, of }) => `${exact(limit)} of ${of}`).join(' and ');
+  // One after the other: cswap keeps both in one settings file. A failed write names the one written before it.
+  await writes.reduce(
+    (before, write, at) =>
+      before.then(() =>
+        command(run, ['config', 'set', write.key, String(write.limit)]).catch((error: unknown) => {
+          if (at === 0) throw error;
+          throw new Error(`cswap now switches away at ${lines(writes.slice(0, at))}, but did not write ${write.key}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+        }),
+      ),
+    Promise.resolve(),
+  );
+  return { done: `cswap switches away at ${lines(writes)}.` };
 }

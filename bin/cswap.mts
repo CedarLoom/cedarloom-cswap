@@ -4,7 +4,7 @@
 // answer; a refusal goes to standard error with exit status 1.
 import { readFileSync } from 'node:fs';
 import { runCswap } from '../lib/cswap.mts';
-import { accounts, applyLimits, login, resetLimit, type RowCall, setLimit, use } from '../lib/extension.mts';
+import { accounts, applyLimits, login, masked, resetLimit, type RowCall, setLimit, use } from '../lib/extension.mts';
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -27,10 +27,11 @@ const NAMES: Record<string, () => Promise<unknown>> = {
 };
 
 try {
-  const answer = NAMES[name];
+  const answer = Object.hasOwn(NAMES, name) ? NAMES[name] : undefined;
   if (!answer) throw new Error(`cswap extension: no command ${name}`);
   process.stdout.write(`${JSON.stringify(await answer())}\n`);
 } catch (error) {
-  process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+  // The one way out of a refusal: no address in it, whatever cswap printed.
+  process.stderr.write(`${masked(error instanceof Error ? error.message : String(error))}\n`);
   process.exitCode = 1;
 }

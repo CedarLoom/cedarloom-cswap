@@ -13,7 +13,7 @@ CI runs these on Node.js 26 and 22.18.0, plus actionlint, `reuse lint`, zizmor a
 
 ## Rules
 
-- Pull request titles follow Conventional Commits (`feat:`, `fix:`, `chore:` ...): main is squash-merged and release-please builds the changelog and the `vX.Y.Z` tag from them.
+- Pull request titles follow Conventional Commits (`feat:`, `fix:`, `chore:` ...): main is squash-merged and release-please builds the changelog, the `vX.Y.Z` tag and the version in `cedarloom-extension.json` from them.
 - Every action and reusable workflow is pinned to a full commit SHA with its version comment; each job gets the least `permissions` it needs.
 - No em dashes or emojis in tracked text.
 - Every file is MIT through `REUSE.toml`.
