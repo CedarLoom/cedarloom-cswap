@@ -63,7 +63,6 @@ export const config = (threshold: number, weeklyThreshold: number | null): strin
     ],
   });
 
-/** `cswap switch N --json` that switched to account `to`. */
 /** `cswap switch N --json` when account N is already the active one. */
 export const alreadyActive = (to: number): string =>
   JSON.stringify({
@@ -75,6 +74,7 @@ export const alreadyActive = (to: number): string =>
     message: `Already on Account-${to} (lab@example.com)`,
   });
 
+/** `cswap switch N --json` that switched to account `to`. */
 export const switched = (to: number): string =>
   JSON.stringify({
     schemaVersion: 1,
