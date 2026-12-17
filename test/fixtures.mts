@@ -11,7 +11,7 @@ export const LIST = JSON.stringify({
       active: true,
       usageStatus: 'ok',
       threshold: 80,
-      loginExpiresAt: '2027-01-30T09:00:00Z',
+      loginExpiresAt: '2099-01-30T09:00:00Z',
       usage: {
         fiveHour: { pct: 42, resetsAt: '2026-12-17T12:00:00+00:00' },
         sevenDay: { pct: 61.5, resetsAt: '2026-12-20T08:00:00+00:00' },
@@ -34,7 +34,7 @@ export const LIST = JSON.stringify({
       disabled: true,
       usageStatus: 'ok',
       threshold: null,
-      loginExpiresAt: '2027-01-30T09:00:00Z',
+      loginExpiresAt: '2099-01-30T09:00:00Z',
       usage: {
         fiveHour: { pct: 0, resetsAt: null },
         sevenDay: { pct: 9, resetsAt: '2026-12-21T08:00:00+00:00' },
@@ -64,6 +64,17 @@ export const config = (threshold: number, weeklyThreshold: number | null): strin
   });
 
 /** `cswap switch N --json` that switched to account `to`. */
+/** `cswap switch N --json` when account N is already the active one. */
+export const alreadyActive = (to: number): string =>
+  JSON.stringify({
+    schemaVersion: 1,
+    switched: false,
+    reason: 'already-active',
+    from: { number: to, email: 'lab@example.com' },
+    to: { number: to, email: 'lab@example.com' },
+    message: `Already on Account-${to} (lab@example.com)`,
+  });
+
 export const switched = (to: number): string =>
   JSON.stringify({
     schemaVersion: 1,

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { accounts, applyLimits, login, resetLimit, setLimit, use } from '../lib/extension.mts';
-import { config, LIST, switched } from './fixtures.mts';
+import { alreadyActive, config, LIST, switched } from './fixtures.mts';
 
 // A cswap that answers each command line from `answers` and records it; an Error answer fails the call with its message.
 const fake = (answers: Record<string, string | Error>) => {
@@ -22,11 +22,14 @@ const fake = (answers: Record<string, string | Error>) => {
   return { run, ran };
 };
 
+// The clock of the tests: account 2's stored login has expired, the others' have not.
+const NOW = Date.parse('2026-12-17T10:00:00Z');
+
 const READS = { 'list --json': LIST, 'config list --json': config(95, null) };
 
 await test('accounts: one row per account with its usage beside its lines and its own limit, and no address', async () => {
   const { run } = fake(READS);
-  const table = await accounts(run, Date.parse('2026-12-17T10:00:00Z'));
+  const table = await accounts(run, NOW);
   assert.deepEqual(table, {
     columns: ['Account', 'Active', 'Status', '5-hour usage', 'Weekly usage', '5-hour limit', 'Sign-in'],
     rows: [
@@ -41,17 +44,17 @@ await test('accounts: one row per account with its usage beside its lines and it
 
 await test('accounts: a set weekly limit is every account weekly line', async () => {
   const { run } = fake({ ...READS, 'config list --json': config(95, 90) });
-  const { rows } = await accounts(run, Date.parse('2026-12-17T10:00:00Z'));
+  const { rows } = await accounts(run, NOW);
   assert.deepEqual(rows[0]?.slice(3, 5), ['42% of 80%', '61.5% of 90%']);
 });
 
 await test('use: switches to the row account and refuses one that is off or needs a sign-in before switching', async () => {
   const { run, ran } = fake({ ...READS, 'switch 1 --json': switched(1) });
-  assert.deepEqual(await use(run, { row: '1' }), { done: 'Account 1 is the active account.' });
+  assert.deepEqual(await use(run, { row: '1' }, NOW), { done: 'Account 1 is the active account.' });
   assert.deepEqual(ran, ['list --json', 'switch 1 --json']);
-  await assert.rejects(use(run, { row: '3' }), /account 3 is off/);
-  await assert.rejects(use(run, { row: '2' }), /account 2 needs a new sign-in: run cswap login 2/);
-  await assert.rejects(use(run, { row: '7' }), /cswap has no account 7/);
+  await assert.rejects(use(run, { row: '3' }, NOW), /account 3 is off/);
+  await assert.rejects(use(run, { row: '2' }, NOW), /account 2 needs a new sign-in: run cswap login 2/);
+  await assert.rejects(use(run, { row: '7' }, NOW), /cswap has no account 7/);
   assert.deepEqual(ran, ['list --json', 'switch 1 --json', 'list --json', 'list --json', 'list --json']);
 });
 
@@ -63,9 +66,15 @@ await test('use: an account key other than a slot number never reaches cswap', a
   assert.deepEqual(ran, []);
 });
 
+await test('use: an account another process made active since the list counts as switched', async () => {
+  const { run, ran } = fake({ ...READS, 'switch 4 --json': alreadyActive(4) });
+  assert.deepEqual(await use(run, { row: '4' }, NOW), { done: 'Account 4 is the active account.' });
+  assert.deepEqual(ran, ['list --json', 'switch 4 --json']);
+});
+
 await test('use: a switch that lands on another account fails', async () => {
   const { run } = fake({ ...READS, 'switch 1 --json': switched(4) });
-  await assert.rejects(use(run, { row: '1' }), /cswap switched to account 4, not 1/);
+  await assert.rejects(use(run, { row: '1' }, NOW), /cswap switched to account 4, not 1/);
 });
 
 await test('set-limit: sets the account own 5-hour limit, checks 0 to 100 first and shows cswap range error', async () => {
