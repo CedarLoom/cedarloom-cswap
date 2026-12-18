@@ -144,7 +144,7 @@ await test('the command reads its row from its JSON argument and its settings fr
   for (const name of ['purge', 'constructor']) {
     const unknown = spawnSync(bin, [name], { env, input: '{}\n', encoding: 'utf8' });
     assert.equal(unknown.status, 1);
-    assert.equal(unknown.stderr, `cswap extension: no command ${name}\n`);
+    assert.equal(unknown.stderr, `cswap extension: no action ${name}\n`);
   }
   assert.equal(
     readFileSync(log, 'utf8'),

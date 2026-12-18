@@ -27,7 +27,7 @@ const NAMES: Record<string, () => Promise<unknown>> = {
 
 try {
   const answer = Object.hasOwn(NAMES, name) ? NAMES[name] : undefined;
-  if (!answer) throw new Error(`cswap extension: no command ${name}`);
+  if (!answer) throw new Error(`cswap extension: no action ${name}`);
   process.stdout.write(`${JSON.stringify(await answer())}\n`);
 } catch (error) {
   // The one way out of a refusal: no address in it, whatever cswap printed.

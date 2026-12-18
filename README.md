@@ -6,7 +6,7 @@ A CedarLoom extension that puts cswap's controls on the built-in Accounts page o
 
 ## Install
 
-You need cswap 1.7 or later on your `PATH` and a CedarLoom with the Accounts page.
+You need cswap 1.7 or later on your `PATH` and CedarLoom 0.50.0 or later, whose app has the Accounts page.
 
 ```sh
 cedarloom ext add https://github.com/CedarLoom/cedarloom-cswap.git
