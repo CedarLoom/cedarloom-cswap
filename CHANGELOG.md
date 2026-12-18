@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/CedarLoom/cedarloom-cswap/compare/v0.2.0...v0.2.1) (2026-12-18)
+
+
+### Documentation
+
+* **readme:** final pass docs: cswap is in the approved catalog, which pins the commit ext add installs ([#12](https://github.com/CedarLoom/cedarloom-cswap/issues/12)) ([45266cb](https://github.com/CedarLoom/cedarloom-cswap/commit/45266cb2d64282f61a19b59d1b703dbeddd54f64))
+
 ## [0.2.0](https://github.com/CedarLoom/cedarloom-cswap/compare/v0.1.0...v0.2.0) (2026-12-18)
 
 

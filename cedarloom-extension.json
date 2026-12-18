@@ -1,6 +1,6 @@
 {
   "id": "cswap",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "cswap on the CedarLoom Accounts page: switching to an account, its own 5-hour limit, the global limits, and the command that signs an account in again.",
   "actions": [
     {
