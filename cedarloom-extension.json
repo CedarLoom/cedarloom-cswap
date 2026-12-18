@@ -1,60 +1,16 @@
 {
   "id": "cswap",
   "version": "0.1.0",
-  "description": "The accounts cswap manages: usage against each switch limit, switching, the global and per-account limits, and which accounts need a new sign-in.",
-  "commands": [
-    {
-      "name": "accounts",
-      "description": "One row per account: its 5-hour and weekly usage beside the limit cswap switches away at, its own 5-hour limit, and whether it needs a new sign-in.",
-      "argv": [
-        "bin/cswap.mts",
-        "accounts"
-      ],
-      "output": {
-        "type": "object",
-        "required": [
-          "columns",
-          "rows"
-        ],
-        "properties": {
-          "columns": {
-            "type": "array",
-            "minItems": 1,
-            "items": {
-              "type": "string"
-            }
-          },
-          "rows": {
-            "type": "array",
-            "items": {
-              "type": "array",
-              "items": {
-                "type": [
-                  "string",
-                  "boolean",
-                  "null"
-                ]
-              }
-            }
-          }
-        },
-        "additionalProperties": false
-      }
-    }
-  ],
-  "views": [
-    {
-      "name": "accounts",
-      "kind": "table",
-      "command": "accounts"
-    }
-  ],
+  "description": "cswap on the CedarLoom Accounts page: switching to an account, its own 5-hour limit, the global limits, and the command that signs an account in again.",
   "actions": [
     {
       "name": "use",
       "description": "Make this account the active one; refused for an account that is off or needs a new sign-in.",
-      "view": "accounts",
-      "row": "Account",
+      "slot": "accounts.row",
+      "row": "id",
+      "when": {
+        "provider": "cswap"
+      },
       "argv": [
         "bin/cswap.mts",
         "use"
@@ -75,8 +31,11 @@
     {
       "name": "set-limit",
       "description": "Set this account's own 5-hour limit in percent; cswap takes 40 to 99.9.",
-      "view": "accounts",
-      "row": "Account",
+      "slot": "accounts.row",
+      "row": "id",
+      "when": {
+        "provider": "cswap"
+      },
       "argv": [
         "bin/cswap.mts",
         "set-limit"
@@ -102,8 +61,11 @@
     {
       "name": "reset-limit",
       "description": "Clear this account's own limit, so it uses the global 5-hour limit.",
-      "view": "accounts",
-      "row": "Account",
+      "slot": "accounts.row",
+      "row": "id",
+      "when": {
+        "provider": "cswap"
+      },
       "argv": [
         "bin/cswap.mts",
         "reset-limit"
@@ -124,8 +86,11 @@
     {
       "name": "login",
       "description": "Show the command that signs in to this account again; it starts nothing.",
-      "view": "accounts",
-      "row": "Account",
+      "slot": "accounts.row",
+      "row": "id",
+      "when": {
+        "provider": "cswap"
+      },
       "argv": [
         "bin/cswap.mts",
         "login"
@@ -150,7 +115,10 @@
     {
       "name": "apply-limits",
       "description": "Write the five-hour-limit and weekly-limit settings to cswap as its global limits.",
-      "view": "accounts",
+      "slot": "accounts.header",
+      "when": {
+        "provider": "cswap"
+      },
       "argv": [
         "bin/cswap.mts",
         "apply-limits"
@@ -173,6 +141,7 @@
     {
       "name": "five-hour-limit",
       "description": "The global 5-hour limit in percent: cswap switches away from an account without its own limit at this share of its 5-hour usage. cswap takes 40 to 99.9; apply-limits writes it.",
+      "slot": "accounts.header",
       "schema": {
         "type": "number",
         "minimum": 0,
@@ -182,6 +151,7 @@
     {
       "name": "weekly-limit",
       "description": "The global weekly limit in percent, for every account. cswap takes 50 to 99.9; apply-limits writes it.",
+      "slot": "accounts.header",
       "schema": {
         "type": "number",
         "minimum": 0,

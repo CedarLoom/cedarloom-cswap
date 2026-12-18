@@ -51,17 +51,6 @@ export const LIST = JSON.stringify({
   ],
 });
 
-/** `cswap config list --json` with these global switch lines; null leaves the weekly one unset. */
-export const config = (threshold: number, weeklyThreshold: number | null): string =>
-  JSON.stringify({
-    schemaVersion: 1,
-    settings: [
-      { key: 'autoswitch.threshold', value: threshold, isSet: true },
-      { key: 'autoswitch.weeklyThreshold', value: weeklyThreshold, isSet: weeklyThreshold !== null },
-      { key: 'autoswitch.model', value: null, isSet: false },
-    ],
-  });
-
 /** `cswap switch N --json` that switched to account `to`. */
 export const switched = (to: number): string =>
   JSON.stringify({
