@@ -1,7 +1,7 @@
 {
   "id": "cswap",
   "version": "0.2.1",
-  "description": "cswap on the CedarLoom Accounts page: switching to an account, its own 5-hour limit, the global limits, and the command that signs an account in again.",
+  "description": "cswap on the CedarLoom Accounts page: switching to an account, turning it on or off, its own 5-hour limit, the global limits and model groups, signing in, adding and removing accounts.",
   "actions": [
     {
       "name": "use",
@@ -14,6 +14,56 @@
       "argv": [
         "bin/cswap.mts",
         "use"
+      ],
+      "output": {
+        "type": "object",
+        "required": [
+          "done"
+        ],
+        "properties": {
+          "done": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "turn-on",
+      "description": "Switch this account on, back into cswap's rotation.",
+      "slot": "accounts.row",
+      "row": "id",
+      "when": {
+        "provider": "cswap"
+      },
+      "argv": [
+        "bin/cswap.mts",
+        "turn-on"
+      ],
+      "output": {
+        "type": "object",
+        "required": [
+          "done"
+        ],
+        "properties": {
+          "done": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "turn-off",
+      "description": "Switch this account off, out of cswap's rotation; the active one is first switched away from. Refused for the last account that is on.",
+      "slot": "accounts.row",
+      "row": "id",
+      "when": {
+        "provider": "cswap"
+      },
+      "argv": [
+        "bin/cswap.mts",
+        "turn-off"
       ],
       "output": {
         "type": "object",
@@ -85,7 +135,7 @@
     },
     {
       "name": "login",
-      "description": "Show the command that signs in to this account again; it starts nothing.",
+      "description": "Sign in to this account again: shows the sign-in link cswap login prints, then asks for the code the page shows. Changes the stored login.",
       "slot": "accounts.row",
       "row": "id",
       "when": {
@@ -98,13 +148,41 @@
       "output": {
         "type": "object",
         "required": [
-          "command",
           "done"
         ],
         "properties": {
-          "command": {
+          "done": {
             "type": "string"
-          },
+          }
+        },
+        "additionalProperties": false
+      },
+      "timeout": 900,
+      "reply": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512,
+        "pattern": "^\\S+$"
+      }
+    },
+    {
+      "name": "remove",
+      "description": "Remove this account from cswap, deleting its stored login and settings; the app's confirmation replaces cswap's own question. Refused for the active account.",
+      "slot": "accounts.row",
+      "row": "id",
+      "when": {
+        "provider": "cswap"
+      },
+      "argv": [
+        "bin/cswap.mts",
+        "remove"
+      ],
+      "output": {
+        "type": "object",
+        "required": [
+          "done"
+        ],
+        "properties": {
           "done": {
             "type": "string"
           }
@@ -134,6 +212,151 @@
           }
         },
         "additionalProperties": false
+      }
+    },
+    {
+      "name": "reset-weekly-limit",
+      "description": "Clear cswap's global weekly limit, so each account's weekly and model windows follow its 5-hour limit.",
+      "slot": "accounts.header",
+      "when": {
+        "provider": "cswap"
+      },
+      "argv": [
+        "bin/cswap.mts",
+        "reset-weekly-limit"
+      ],
+      "output": {
+        "type": "object",
+        "required": [
+          "done"
+        ],
+        "properties": {
+          "done": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "set-model-limits",
+      "description": "Set the model groups whose weekly window also makes cswap switch away, or none.",
+      "slot": "accounts.header",
+      "when": {
+        "provider": "cswap"
+      },
+      "argv": [
+        "bin/cswap.mts",
+        "set-model-limits"
+      ],
+      "output": {
+        "type": "object",
+        "required": [
+          "done"
+        ],
+        "properties": {
+          "done": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "input": {
+        "type": "string",
+        "enum": [
+          "none",
+          "Fable",
+          "Opus",
+          "Fable,Opus",
+          "all"
+        ]
+      }
+    },
+    {
+      "name": "add",
+      "description": "Add the account signed in on this computer to cswap, or refresh its stored login.",
+      "slot": "accounts.header",
+      "when": {
+        "provider": "cswap"
+      },
+      "argv": [
+        "bin/cswap.mts",
+        "add"
+      ],
+      "output": {
+        "type": "object",
+        "required": [
+          "done"
+        ],
+        "properties": {
+          "done": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "add-login",
+      "description": "Sign in to another account and add it to cswap: shows the sign-in link, then asks for the code the page shows. The active account stays.",
+      "slot": "accounts.header",
+      "when": {
+        "provider": "cswap"
+      },
+      "argv": [
+        "bin/cswap.mts",
+        "add-login"
+      ],
+      "output": {
+        "type": "object",
+        "required": [
+          "done"
+        ],
+        "properties": {
+          "done": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "timeout": 900,
+      "reply": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512,
+        "pattern": "^\\S+$"
+      }
+    },
+    {
+      "name": "add-key",
+      "description": "Add an API key or setup-token to cswap as a new account. The key goes to cswap on its standard input, never as an argument.",
+      "slot": "accounts.header",
+      "when": {
+        "provider": "cswap"
+      },
+      "argv": [
+        "bin/cswap.mts",
+        "add-key"
+      ],
+      "output": {
+        "type": "object",
+        "required": [
+          "done"
+        ],
+        "properties": {
+          "done": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "timeout": 600,
+      "reply": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4096,
+        "pattern": "^\\s*\\S+\\s*$",
+        "writeOnly": true
       }
     }
   ],

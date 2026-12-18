@@ -1,10 +1,25 @@
 #!/usr/bin/env node
 // The extension's one program: `cedarloom ext run cswap <name>` runs it with the action name, a row action's
-// `{"row", "input"}` as the next argument, and the extension's settings as JSON on standard input. It prints one JSON
-// answer; a refusal goes to standard error with exit status 1.
-import { readFileSync } from 'node:fs';
-import { runCswap } from '../lib/cswap.mts';
-import { applyLimits, login, masked, resetLimit, type RowCall, setLimit, use } from '../lib/extension.mts';
+// `{"row", "input"}` as the next argument, and the extension's settings as one JSON line on standard input; a long-running
+// action reads each reply as a further JSON line there. A quick action prints one JSON answer; a long-running one prints
+// its progress and ask lines, then `{"output": ...}`. A refusal goes to standard error with exit status 1.
+import { createInterface } from 'node:readline';
+import { cswapRunner, runCswap, spawnCswap } from '../lib/cswap.mts';
+import {
+  add,
+  applyLimits,
+  masked,
+  remove,
+  resetLimit,
+  resetWeeklyLimit,
+  type RowCall,
+  setLimit,
+  setModelLimits,
+  turnOff,
+  turnOn,
+  use,
+} from '../lib/extension.mts';
+import { addKey, type Cswap, type Io, signInAgain, signInNew } from '../lib/sign-in.mts';
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -17,20 +32,56 @@ function objectOf(text: string, what: string): Record<string, unknown> {
 
 const [name = '', call = '{}'] = process.argv.slice(2);
 const rowCall = (): RowCall => objectOf(call, 'the row argument');
-const NAMES: Record<string, () => Promise<unknown>> = {
+const lines = createInterface({ input: process.stdin, crlfDelay: Infinity })[Symbol.asyncIterator]();
+const settings = async (): Promise<Record<string, unknown>> => objectOf(((await lines.next()).value ?? '').trim() || '{}', 'the settings');
+
+const QUICK: Record<string, () => unknown> = {
   use: () => use(runCswap, rowCall()),
   'set-limit': () => setLimit(runCswap, rowCall()),
   'reset-limit': () => resetLimit(runCswap, rowCall()),
-  login: () => login(runCswap, rowCall()),
-  'apply-limits': () => applyLimits(runCswap, objectOf(readFileSync(0, 'utf8').trim() || '{}', 'the settings')),
+  'turn-on': () => turnOn(runCswap, rowCall()),
+  'turn-off': () => turnOff(runCswap, rowCall()),
+  remove: () => remove(runCswap, rowCall()),
+  add: () => add(runCswap),
+  'reset-weekly-limit': () => resetWeeklyLimit(runCswap),
+  // A header action's input is its own JSON argument.
+  'set-model-limits': () => setModelLimits(runCswap, JSON.parse(call)),
+  'apply-limits': async () => applyLimits(runCswap, await settings()),
+};
+
+// Each quick cswap call of a long-running action gets its own 25 seconds: a sign-in takes minutes between two.
+const cswap: Cswap = { run: (args) => cswapRunner()(args), spawn: spawnCswap };
+const io: Io = {
+  say: (line) => process.stdout.write(`${JSON.stringify(line)}\n`),
+  reply: async () => {
+    const next = await lines.next();
+    if (next.done === true) return undefined;
+    try {
+      return JSON.parse(next.value);
+    } catch {
+      // The parser's message quotes the line, which may be a key.
+      throw new Error('a reply must be one JSON line, such as "text"');
+    }
+  },
+};
+const LONG: Record<string, () => Promise<unknown>> = {
+  login: () => signInAgain(cswap, io, rowCall()),
+  'add-login': () => signInNew(cswap, io),
+  'add-key': () => addKey(cswap, io),
 };
 
 try {
-  const answer = Object.hasOwn(NAMES, name) ? NAMES[name] : undefined;
-  if (!answer) throw new Error(`cswap extension: no action ${name}`);
-  process.stdout.write(`${JSON.stringify(await answer())}\n`);
+  const quick = Object.hasOwn(QUICK, name) ? QUICK[name] : undefined;
+  const long = Object.hasOwn(LONG, name) ? LONG[name] : undefined;
+  if (quick) process.stdout.write(`${JSON.stringify(await quick())}\n`);
+  else if (long) {
+    await settings();
+    process.stdout.write(`${JSON.stringify({ output: await long() })}\n`);
+  } else throw new Error(`cswap extension: no action ${name}`);
 } catch (error) {
   // The one way out of a refusal: no address in it, whatever cswap printed.
   process.stderr.write(`${masked(error instanceof Error ? error.message : String(error))}\n`);
   process.exitCode = 1;
+} finally {
+  await lines.return?.();
 }

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { applyLimits, login, resetLimit, setLimit, use } from '../lib/extension.mts';
+import { add, applyLimits, remove, resetLimit, resetWeeklyLimit, setLimit, setModelLimits, turnOff, turnOn, use } from '../lib/extension.mts';
 import { expiringList, LIST, notSwitched, switched } from './fixtures.mts';
 
 // A cswap that answers each command line from `answers` and records it; an Error answer fails the call with its message.
@@ -29,7 +29,7 @@ await test('use: switches to the row account and refuses one that is off or need
   assert.deepEqual(await use(run, { row: '1' }), { done: 'Account 1 is the active account.' });
   assert.deepEqual(ran, ['list --json', 'switch 1 --json']);
   await assert.rejects(use(run, { row: '3' }), /account 3 is off/);
-  await assert.rejects(use(run, { row: '2' }), /account 2 needs a new sign-in: run cswap login 2/);
+  await assert.rejects(use(run, { row: '2' }), /account 2 needs a new sign-in: use its login action, or run cswap login 2/);
   await assert.rejects(use(run, { row: '7' }), /cswap has no account 7/);
   assert.deepEqual(ran, ['list --json', 'switch 1 --json', 'list --json', 'list --json', 'list --json']);
 });
@@ -68,7 +68,7 @@ await test('use: refuses an account whose stored login has expired at the given 
     'switch 1 --json': switched(1),
   });
   assert.deepEqual(await use(run, { row: '1' }, Date.parse('2026-12-17T23:59:59Z')), { done: 'Account 1 is the active account.' });
-  await assert.rejects(use(run, { row: '1' }, Date.parse('2026-12-18T00:00:00Z')), /account 1 needs a new sign-in: run cswap login 1/);
+  await assert.rejects(use(run, { row: '1' }, Date.parse('2026-12-18T00:00:00Z')), /account 1 needs a new sign-in: use its login action, or run cswap login 1/);
   assert.deepEqual(ran, ['list --json', 'switch 1 --json', 'list --json']);
 });
 
@@ -91,10 +91,53 @@ await test('reset-limit: the account uses the global limit again, its row key a 
   assert.deepEqual(ran, ['threshold 1 --unset']);
 });
 
-await test('login: reports the command to run and starts nothing', async () => {
-  const { run, ran } = fake({});
-  assert.deepEqual(await login(run, { row: '2' }), { command: 'cswap login 2', done: 'Run cswap login 2 in a terminal to sign in to account 2 again.' });
-  assert.deepEqual(ran, []);
+await test('remove: removes the row account with cswap remove N --yes, and refuses the active one before cswap runs', async () => {
+  const { run, ran } = fake({ ...READS, 'remove 3 --yes': 'Removed Account-3 (lab@example.com)\n' });
+  assert.deepEqual(await remove(run, { row: '3' }), { done: 'cswap removed account 3.' });
+  await assert.rejects(remove(run, { row: '1' }), /account 1 is the active account: switch to another one first/);
+  await assert.rejects(remove(run, { row: '3 --yes' }), /the row key must be an account number/);
+  assert.deepEqual(ran, ['list --json', 'remove 3 --yes', 'list --json']);
+});
+
+await test('remove: names the terminal command on a cswap without --yes, and fails a removal cswap reports for another account', async () => {
+  const old = fake({ ...READS, 'remove 3 --yes': new Error('cswap: error: unrecognized arguments: --yes') });
+  await assert.rejects(remove(old.run, { row: '3' }), { message: 'this cswap asks before it removes: run cswap remove 3 in a terminal' });
+  // A move put another account at slot 3 between the list and the removal: cswap's reply names it.
+  const moved = fake({ ...READS, 'remove 3 --yes': 'Removed Account-3 (spare@example.com)\n' });
+  await assert.rejects(remove(moved.run, { row: '3' }), { message: 'cswap may have removed another account than the one listed at 3: Removed Account-3 (<address>)' });
+});
+
+await test('turn-on and turn-off: enable or disable the row account, switching away from the active one first', async () => {
+  const { run, ran } = fake({ ...READS, 'enable 3': '', 'disable 4': '', 'switch --json': switched(4), 'disable 1': '' });
+  assert.deepEqual(await turnOn(run, { row: '3' }), { done: 'Account 3 is on.' });
+  assert.deepEqual(await turnOff(run, { row: '4' }), { done: 'Account 4 is off.' });
+  assert.deepEqual(await turnOff(run, { row: '1' }), { done: 'Account 1 is off.' });
+  assert.deepEqual(await turnOff(run, { row: '3' }), { done: 'Account 3 is off.' });
+  assert.deepEqual(ran, ['enable 3', 'list --json', 'disable 4', 'list --json', 'switch --json', 'disable 1', 'list --json']);
+});
+
+await test('turn-off: keeps the active account on when cswap switched to it again, and refuses the last account that is on', async () => {
+  const stuck = fake({ ...READS, 'switch --json': switched(1) });
+  await assert.rejects(turnOff(stuck.run, { row: '1' }), /cswap did not switch away from account 1, so it stays on/);
+  assert.deepEqual(stuck.ran, ['list --json', 'switch --json']);
+  const last = fake({ 'list --json': expiringList('2099-01-01T00:00:00Z') });
+  await assert.rejects(turnOff(last.run, { row: '1' }), /account 1 is the last account that is on/);
+  assert.deepEqual(last.ran, ['list --json']);
+});
+
+await test('add, reset-weekly-limit and set-model-limits: run cswap add and cswap config, and refuse another model choice before cswap runs', async () => {
+  const { run, ran } = fake({
+    add: '',
+    'config unset autoswitch.weeklyThreshold': '',
+    'config set autoswitch.model Fable,Opus': '',
+    'config unset autoswitch.model': '',
+  });
+  assert.deepEqual(await add(run), { done: 'cswap added the account signed in on this computer.' });
+  assert.deepEqual(await resetWeeklyLimit(run), { done: "Each account's weekly limit is its 5-hour limit." });
+  assert.deepEqual(await setModelLimits(run, 'Fable,Opus'), { done: 'The weekly window of Fable,Opus also makes cswap switch away.' });
+  assert.deepEqual(await setModelLimits(run, 'none'), { done: 'No model group makes cswap switch away.' });
+  await Promise.all(['Sonnet', 'fable', 'all --debug', null].map((input) => assert.rejects(setModelLimits(run, input), /the model groups must be one of/)));
+  assert.deepEqual(ran, ['add', 'config unset autoswitch.weeklyThreshold', 'config set autoswitch.model Fable,Opus', 'config unset autoswitch.model']);
 });
 
 await test('apply-limits: writes the stored global limits with cswap config set, and refuses when none is stored', async () => {
@@ -150,4 +193,29 @@ await test('the command reads its row from its JSON argument and its settings fr
     readFileSync(log, 'utf8'),
     'threshold 1 --unset\nconfig set autoswitch.threshold 90\nlist --json\nswitch 1 --json\n',
   );
+});
+
+await test('add-key reads the key as a reply line after the settings and hands it to cswap add-token - on stdin, never as an argument', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'cedarloom-cswap-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const log = join(dir, 'ran.log');
+  const typed = join(dir, 'typed.txt');
+  writeFileSync(join(dir, 'cswap'), `#!/bin/sh\necho "$*" >> "${log}"\n[ "$1" = add-token ] && cat > "${typed}"\nexit 0\n`);
+  chmodSync(join(dir, 'cswap'), 0o755);
+  const bin = fileURLToPath(new URL('../bin/cswap.mts', import.meta.url));
+  const env = { PATH: `${dir}:${process.env['PATH'] ?? ''}`, HOME: dir };
+  const key = 'sk-ant-api03-abcDEF_123-xyz';
+  const ran = spawnSync(bin, ['add-key'], { env, input: `{}\n${JSON.stringify(key)}\n`, encoding: 'utf8' });
+  assert.equal(ran.stderr, '');
+  assert.deepEqual(
+    ran.stdout.trim().split('\n').map((line) => JSON.parse(line)),
+    [{ ask: 'Paste the API key or setup-token.' }, { output: { done: 'cswap added the key as a new account.' } }],
+  );
+  assert.equal(readFileSync(log, 'utf8'), 'add-token -\n');
+  assert.equal(readFileSync(typed, 'utf8'), `${key}\n`);
+  // A key sent without its quotes is no JSON: the refusal does not quote it, and cswap never starts.
+  const unquoted = spawnSync(bin, ['add-key'], { env, input: `{}\n${key}\n`, encoding: 'utf8' });
+  assert.equal(unquoted.status, 1);
+  assert.equal(unquoted.stderr.includes(key.slice(0, 6)), false);
+  assert.equal(readFileSync(log, 'utf8'), 'add-token -\n');
 });

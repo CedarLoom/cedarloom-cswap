@@ -2,8 +2,8 @@
 
 cedarloom-cswap adds no tab of its own. CedarLoom's built-in Accounts page lists every account cswap manages, with its usage, limits and sign-in state, and the extension mounts its controls there:
 
-- **On each cswap row** (`accounts.row`, shown on rows whose provider is `cswap`): `use`, `set-limit`, `reset-limit` and `login`. The row's key is the account number cswap gives it, never an address.
-- **In the Accounts page header** (`accounts.header`): `apply-limits`, shown while a cswap row is on the page, and the `five-hour-limit` and `weekly-limit` settings, shown always, since a setting takes no `when`.
+- **On each cswap row** (`accounts.row`, shown on rows whose provider is `cswap`): `use`, `turn-on`, `turn-off`, `set-limit`, `reset-limit`, `login` and `remove`. The row's key is the account number cswap gives it, never an address.
+- **In the Accounts page header** (`accounts.header`): `apply-limits`, `reset-weekly-limit`, `set-model-limits`, `add`, `add-login` and `add-key`, shown while a cswap row is on the page, and the `five-hour-limit` and `weekly-limit` settings, shown always, since a setting takes no `when`.
 
 The app asks before it runs an action.
 
@@ -14,7 +14,14 @@ The app asks before it runs an action.
 | Make account 2 the active one | `cedarloom ext run cswap use --row '"2"'` |
 | Account 2 switches away at 85% of its 5-hour usage | `cedarloom ext run cswap set-limit --row '"2"' --input 85` |
 | Account 2 uses the global limit again | `cedarloom ext run cswap reset-limit --row '"2"'` |
-| The command that signs in to account 2 again | `cedarloom ext run cswap login --row '"2"'` |
+| Switch account 3 off, or on again | `cedarloom ext run cswap turn-off --row '"3"'`, `cedarloom ext run cswap turn-on --row '"3"'` |
+| Sign in to account 2 again | `cedarloom ext run cswap login --row '"2"'`, then type the code as a JSON line: `"abc#123"` |
+| Remove account 3 | `cedarloom ext run cswap remove --row '"3"'` |
+| Add the account Claude Code is signed in as | `cedarloom ext run cswap add` |
+| Sign in to another account and add it | `cedarloom ext run cswap add-login`, then type the code as a JSON line |
+| Add a Console API key or setup-token | `cedarloom ext run cswap add-key`, then paste the key as a JSON line: `"sk-ant-..."` |
+| Each account's weekly limit follows its 5-hour limit | `cedarloom ext run cswap reset-weekly-limit` |
+| The weekly window of Fable also makes cswap switch away | `cedarloom ext run cswap set-model-limits --input '"Fable"'` (`none`, `Fable`, `Opus`, `Fable,Opus` or `all`) |
 | The global limits | `cedarloom ext set cswap five-hour-limit 90`, `cedarloom ext set cswap weekly-limit 95`, then `cedarloom ext run cswap apply-limits` |
 
 `cedarloom accounts` lists the accounts with their numbers.
@@ -25,10 +32,20 @@ Limits are percents. The extension refuses a value outside 0 to 100 before cswap
 
 An account's own limit replaces the global 5-hour limit only. Its weekly line is the global weekly limit, or its 5-hour line while no weekly limit is set, as cswap switches.
 
+## Turning an account off
+
+`turn-off` runs `cswap disable N`, which holds the account out of cswap's rotation; it keeps its sign-in and settings. For the active account it first runs `cswap switch --json`, cswap's rotation, which skips accounts that are off, and keeps the account on when cswap switched to it again. It refuses the last account that is on. `turn-on` runs `cswap enable N`.
+
 ## Sign-in
 
-A sign-in runs for minutes and reads a code in its terminal, longer than an extension process may run, so `login` only names the command: run `cswap login N` in a terminal.
+`login` and `add-login` run for up to 15 minutes. Each runs `cswap login N` or `cswap login`, shows the sign-in link it prints, and asks for the code the page shows: open the link in a browser window where the account can sign in, a private window if another account is signed in there. `login` refuses an account that needs no new sign-in, and checks after it that cswap no longer reports one. `add-login` adds the account that signs in, or renews it in its own slot; the active account stays. It fails when cswap stored nothing, as when the browser signed in the account Claude Code uses. The link the action shows leaves out a parameter that holds an address. Stopping the action ends cswap at once; cswap clears what that sign-in left at its next `cswap login`.
+
+## Adding and removing accounts
+
+`add` runs `cswap add`, which adds the account Claude Code is signed in as, or refreshes its stored login. `add-key` asks for a Console API key or setup-token in a masked field and types it into `cswap add-token -`: the key reaches cswap on its standard input, never as an argument, and an error cswap prints shows `<key>` in its place. cswap stores it as a new account named `api-key-N@token.local` or `setup-token-N@token.local`.
+
+`remove` runs `cswap remove N --yes` after the app's confirmation, so cswap asks nothing more, and refuses the active account. It fails when cswap's reply names another account than the one listed at N, as after a `cswap move` in between. A cswap without `--yes` refuses the option and removes nothing; the action then names `cswap remove N` to run in a terminal.
 
 ## What it runs
 
-Only these cswap commands, without a shell: `list --json`, `switch N --json`, `threshold N PCT`, `threshold N --unset`, `config set autoswitch.threshold PCT` and `config set autoswitch.weeklyThreshold PCT`. It reads account numbers and states; no output names an account's address, and an address in cswap's own error is masked.
+Only these cswap commands, without a shell: `list --json`, `switch N --json`, `switch --json`, `enable N`, `disable N`, `threshold N PCT`, `threshold N --unset`, `config set autoswitch.threshold PCT`, `config set autoswitch.weeklyThreshold PCT`, `config unset autoswitch.weeklyThreshold`, `config set autoswitch.model NAMES`, `config unset autoswitch.model`, `add`, `login N`, `login`, `add-token -` and `remove N --yes`. It reads account numbers and states; no output names an account's address, and an address in cswap's own error is masked.
