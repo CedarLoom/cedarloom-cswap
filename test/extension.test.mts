@@ -29,7 +29,7 @@ await test('use: switches to the row account and refuses one that is off or need
   assert.deepEqual(await use(run, { row: '1' }), { done: 'Account 1 is the active account.' });
   assert.deepEqual(ran, ['list --json', 'switch 1 --json']);
   await assert.rejects(use(run, { row: '3' }), /account 3 is off/);
-  await assert.rejects(use(run, { row: '2' }), /account 2 needs a new sign-in: run cswap login 2/);
+  await assert.rejects(use(run, { row: '2' }), /account 2 needs a new sign-in: use its login action, or run cswap login 2/);
   await assert.rejects(use(run, { row: '7' }), /cswap has no account 7/);
   assert.deepEqual(ran, ['list --json', 'switch 1 --json', 'list --json', 'list --json', 'list --json']);
 });
@@ -68,7 +68,7 @@ await test('use: refuses an account whose stored login has expired at the given 
     'switch 1 --json': switched(1),
   });
   assert.deepEqual(await use(run, { row: '1' }, Date.parse('2026-12-17T23:59:59Z')), { done: 'Account 1 is the active account.' });
-  await assert.rejects(use(run, { row: '1' }, Date.parse('2026-12-18T00:00:00Z')), /account 1 needs a new sign-in: run cswap login 1/);
+  await assert.rejects(use(run, { row: '1' }, Date.parse('2026-12-18T00:00:00Z')), /account 1 needs a new sign-in: use its login action, or run cswap login 1/);
   assert.deepEqual(ran, ['list --json', 'switch 1 --json', 'list --json']);
 });
 
@@ -131,7 +131,7 @@ await test('add, reset-weekly-limit and set-model-limits: run cswap add and cswa
     'config set autoswitch.model Fable,Opus': '',
     'config unset autoswitch.model': '',
   });
-  assert.deepEqual(await add(run), { done: 'cswap added the account Claude Code is signed in as.' });
+  assert.deepEqual(await add(run), { done: 'cswap added the account signed in on this computer.' });
   assert.deepEqual(await resetWeeklyLimit(run), { done: "Each account's weekly limit is its 5-hour limit." });
   assert.deepEqual(await setModelLimits(run, 'Fable,Opus'), { done: 'The weekly window of Fable,Opus also makes cswap switch away.' });
   assert.deepEqual(await setModelLimits(run, 'none'), { done: 'No model group makes cswap switch away.' });
@@ -208,7 +208,7 @@ await test('add-key reads the key as a reply line after the settings and hands i
   assert.equal(ran.stderr, '');
   assert.deepEqual(
     ran.stdout.trim().split('\n').map((line) => JSON.parse(line)),
-    [{ ask: 'Paste the Console API key or setup-token.' }, { output: { done: 'cswap added the key as a new account.' } }],
+    [{ ask: 'Paste the API key or setup-token.' }, { output: { done: 'cswap added the key as a new account.' } }],
   );
   assert.equal(readFileSync(log, 'utf8'), 'add-token -\n');
   assert.equal(readFileSync(typed, 'utf8'), `${key}\n`);

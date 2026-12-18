@@ -274,7 +274,7 @@
     },
     {
       "name": "add",
-      "description": "Add the account Claude Code is signed in as to cswap, or refresh its stored login.",
+      "description": "Add the account signed in on this computer to cswap, or refresh its stored login.",
       "slot": "accounts.header",
       "when": {
         "provider": "cswap"
@@ -329,7 +329,7 @@
     },
     {
       "name": "add-key",
-      "description": "Add a Console API key or setup-token to cswap as a new account. The key goes to cswap on its standard input, never as an argument.",
+      "description": "Add an API key or setup-token to cswap as a new account. The key goes to cswap on its standard input, never as an argument.",
       "slot": "accounts.header",
       "when": {
         "provider": "cswap"

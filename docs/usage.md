@@ -38,7 +38,7 @@ An account's own limit replaces the global 5-hour limit only. Its weekly line is
 
 ## Sign-in
 
-`login` and `add-login` run for up to 15 minutes. Each runs `cswap login N` or `cswap login`, shows the sign-in link it prints, and asks for the code the page shows: open the link in a browser window where the account can sign in, a private window if another account is signed in there. `login` refuses an account that needs no new sign-in, and checks after it that cswap no longer reports one. `add-login` adds the account that signs in, or renews it in its own slot; the active account stays. Stopping the action stops the sign-in.
+`login` and `add-login` run for up to 15 minutes. Each runs `cswap login N` or `cswap login`, shows the sign-in link it prints, and asks for the code the page shows: open the link in a browser window where the account can sign in, a private window if another account is signed in there. `login` refuses an account that needs no new sign-in, and checks after it that cswap no longer reports one. `add-login` adds the account that signs in, or renews it in its own slot; the active account stays. It fails when cswap stored nothing, as when the browser signed in the account Claude Code uses. The link the action shows leaves out a parameter that holds an address. Stopping the action ends cswap at once; cswap clears what that sign-in left at its next `cswap login`.
 
 ## Adding and removing accounts
 

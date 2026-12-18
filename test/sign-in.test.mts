@@ -56,11 +56,17 @@ function fakeIo(replies: unknown[]) {
   return { io, said };
 }
 
+/** A sign-in that prints the link and exits 0 once the code came. */
+function signedIn(child: ReturnType<typeof makeChild>) {
+  child.print('stdout', `${LINK}\n`);
+  setTimeout(() => child.exit(0), 5);
+}
+
 const RENEWED = LIST.replace('"relogin_required"', '"ok"').replace('2026-12-01T09:00:00Z', '2099-01-01T00:00:00Z');
 
-await test('login: signs in again with cswap login N, says the link, types the code it asks for and checks the account after', async () => {
+await test('login: signs in again with cswap login N, says the link without the address it holds, types the code and checks the account after', async () => {
   const { cswap, ran, started, children } = fakeCswap([LIST, RENEWED], (child) => {
-    child.print('stdout', `Open the link below.\n${LINK}\n`);
+    child.print('stdout', `Open the link below.\n${LINK}&login_hint=work%40example.com\n`);
     setTimeout(() => child.exit(0), 5);
   });
   const { io, said } = fakeIo([' abc#123 ']);
@@ -85,13 +91,21 @@ await test('login: refuses an account that needs no new sign-in before cswap log
   await assert.rejects(signInAgain(still.cswap, fakeIo(['abc']).io, { row: '2' }), /cswap still reports that account 2 needs a new sign-in/);
 });
 
-await test('add-login: runs cswap login without a slot, and a sign-in without a code or ended by cswap fails with its error, address hidden', async () => {
-  const done = fakeCswap([], (child) => {
-    child.print('stdout', `${LINK}\n`);
-    setTimeout(() => child.exit(0), 5);
-  });
+await test('add-login: runs cswap login without a slot, and a sign-in without a code, ended by cswap or storing nothing fails with its error, address hidden', async () => {
+  const done = fakeCswap([LIST, RENEWED], signedIn);
   assert.deepEqual(await signInNew(done.cswap, fakeIo(['abc']).io), { done: 'cswap added the account that signed in.' });
   assert.deepEqual(done.started, [['login']]);
+  // cswap exits 0 having stored nothing: the list is the same after.
+  const kept = fakeCswap([LIST, LIST], signedIn);
+  await assert.rejects(signInNew(kept.cswap, fakeIo(['abc']).io), /cswap added no account/);
+
+  // cswap fails after the link, before any code came: its own error, not a missing code.
+  const ended = fakeCswap([], (child) => {
+    child.print('stdout', `${LINK}\n`);
+    child.print('stderr', "Error: Claude Code's sign-in did not complete (exit 1)\n");
+    setTimeout(() => child.exit(1), 5);
+  });
+  await assert.rejects(signInNew(ended.cswap, { say: () => {}, reply: () => new Promise(() => {}) }), { message: "Error: Claude Code's sign-in did not complete (exit 1)" });
 
   // Replies end without a code: the sign-in is stopped, and its clean exit is no success.
   const noCode = fakeCswap([], (child) => {
@@ -118,7 +132,7 @@ await test('add-key: asks for the key and types it into cswap add-token - alone:
   assert.deepEqual(await addKey(cswap, io), { done: 'cswap added the key as a new account.' });
   assert.deepEqual(started, [['add-token', '-']]);
   assert.deepEqual(children[0]?.typed, [`${KEY}\n`, '<end>']);
-  assert.deepEqual(said, [{ ask: 'Paste the Console API key or setup-token.' }]);
+  assert.deepEqual(said, [{ ask: 'Paste the API key or setup-token.' }]);
   assert.equal(JSON.stringify([started, said]).includes(KEY), false);
 });
 

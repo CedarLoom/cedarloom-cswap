@@ -33,17 +33,25 @@ const SIGN_IN_MS = 840_000;
 const URL_PATTERN = /https:\/\/[^\s\p{Cc}]+/gu;
 const SIGN_IN_HOSTS = new Set(['claude.com', 'claude.ai', 'platform.claude.com']);
 const MAX_LINK = 2048;
+const ENDED = Symbol('ended');
 /** A sign-in code: no spaces or control characters, which would end the line early. */
 const CODE = /^[^\s\p{Cc}]{1,512}$/u;
 /** A Console API key or setup-token as cswap reads it: one line without spaces or control characters. */
 const KEY = /^[^\s\p{Cc}]{1,4096}$/u;
 
-/** The first https link to a Claude sign-in page on a complete line of `output`; null while there is none. */
-function signInLink(output: string): string | null {
+/**
+ * The first https link to a Claude sign-in page on a complete line of `output`, without a parameter that holds an address
+ * (cswap login N fills in the account's); null while there is none.
+ */
+export function signInLink(output: string): string | null {
   const lines = output.slice(0, output.lastIndexOf('\n') + 1);
   for (const [match] of lines.matchAll(URL_PATTERN)) {
     const url = URL.canParse(match) ? new URL(match) : null;
-    if (url?.protocol === 'https:' && SIGN_IN_HOSTS.has(url.hostname) && url.pathname.endsWith('/oauth/authorize') && url.href.length <= MAX_LINK) return url.href;
+    if (url?.protocol !== 'https:' || !SIGN_IN_HOSTS.has(url.hostname) || !url.pathname.endsWith('/oauth/authorize') || url.href.length > MAX_LINK) continue;
+    // Collected first: deleting while iterating the parameters skips the next one.
+    const held = [...url.searchParams].filter(([, value]) => value.includes('@'));
+    for (const [name] of held) url.searchParams.delete(name);
+    return url.href;
   }
   return null;
 }
@@ -85,7 +93,8 @@ async function signIn(cswap: Cswap, slot: string | null, io: Io, who: string): P
   });
   // A stopped sign-in exits 0 too, having stored nothing: `stopped` says why it failed.
   let stopped: string | null = null;
-  // SIGINT, not SIGTERM: cswap then stops Claude Code's sign-in and removes what it stored.
+  // SIGINT, not SIGTERM: cswap then stops Claude Code's sign-in and removes what it stored. The app's Stop and the action's
+  // timeout kill the whole process group instead, and cswap clears what that leaves at its next login.
   const stop = (why: string): void => {
     stopped ??= why;
     child.kill('SIGINT');
@@ -98,9 +107,10 @@ async function signIn(cswap: Cswap, slot: string | null, io: Io, who: string): P
     if (shown !== null) {
       io.say({ progress: `Open this link in a browser window where ${who} can sign in, a private window if another account is signed in there: ${shown}` });
       io.say({ ask: 'Enter the code the sign-in page shows.' });
-      const code = await Promise.race([io.reply(), exit.then(() => undefined)]);
+      const code = await Promise.race([io.reply(), exit.then(() => ENDED)]);
+      // An exit before the code: cswap's own error says why.
       if (typeof code === 'string' && CODE.test(code.trim())) child.stdin.write(`${code.trim()}\n`);
-      else stop('no sign-in code came: one line without spaces');
+      else if (code !== ENDED) stop('no sign-in code came: one line without spaces');
     }
     const end = await exit;
     if (stopped !== null) throw new Error(stopped);
@@ -127,13 +137,20 @@ export async function signInAgain(cswap: Cswap, io: Io, { row }: RowCall): Promi
 
 /** Signs in to another account and adds it, or renews it in its own slot; the active account stays. */
 export async function signInNew(cswap: Cswap, io: Io): Promise<{ done: string }> {
+  const before = await listed(cswap.run, Date.now());
   await signIn(cswap, null, io, 'the account to add');
+  // cswap login exits 0 having stored nothing when the browser signed in the account in use on this computer.
+  const stored = (await listed(cswap.run, Date.now())).some((account) => {
+    const was = before.find((old) => old.number === account.number);
+    return was === undefined || (was.signIn && !account.signIn);
+  });
+  if (!stored) throw new Error('cswap added no account: the browser signed in to one cswap holds or this computer uses. Sign in to another one in a private window');
   return { done: 'cswap added the account that signed in.' };
 }
 
-/** Asks for a Console API key or setup-token and types it into `cswap add-token -`; no line, error or argument holds it. */
+/** Asks for an API key or setup-token and types it into `cswap add-token -`; no line, error or argument holds it. */
 export async function addKey(cswap: Cswap, io: Io): Promise<{ done: string }> {
-  io.say({ ask: 'Paste the Console API key or setup-token.' });
+  io.say({ ask: 'Paste the API key or setup-token.' });
   const key = await io.reply();
   if (typeof key !== 'string' || !KEY.test(key.trim())) throw new Error('the key must be one line without spaces');
   const secret = key.trim();

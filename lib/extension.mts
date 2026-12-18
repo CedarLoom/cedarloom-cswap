@@ -85,7 +85,7 @@ export async function use(run: Run, { row }: RowCall, now = Date.now()): Promise
   const account = (await listed(run, now)).find((a) => String(a.number) === slot);
   if (!account) throw new Error(`cswap has no account ${slot}`);
   if (account.off) throw new Error(`account ${slot} is off: cswap enable ${slot} first`);
-  if (account.signIn) throw new Error(`account ${slot} needs a new sign-in: run cswap login ${slot}`);
+  if (account.signIn) throw new Error(`account ${slot} needs a new sign-in: use its login action, or run cswap login ${slot}`);
   const to = payload(await run(['switch', slot, '--json']), 'switch');
   const number = isObject(to['to']) ? to['to']['number'] : undefined;
   if (to['switched'] !== true && to['reason'] !== 'already-active') throw new Error(masked(`cswap did not switch: ${String(to['message'])}`));
@@ -156,10 +156,10 @@ export async function remove(run: Run, { row }: RowCall, now = Date.now()): Prom
   return { done: `cswap removed account ${slot}.` };
 }
 
-/** Adds the account Claude Code is signed in as, or refreshes its login when cswap has it already. */
+/** Adds the account signed in on this computer, or refreshes its login when cswap has it already. */
 export async function add(run: Run): Promise<{ done: string }> {
   await command(run, ['add']);
-  return { done: 'cswap added the account Claude Code is signed in as.' };
+  return { done: 'cswap added the account signed in on this computer.' };
 }
 
 /** Unsets the global weekly limit: each account's weekly and model windows follow its 5-hour limit again. */
