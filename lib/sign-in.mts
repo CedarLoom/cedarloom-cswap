@@ -91,6 +91,11 @@ async function signIn(cswap: Cswap, slot: string | null, io: Io, who: string): P
     const seen = signInLink(output);
     if (seen !== null) found?.(seen);
   });
+  let closed = false;
+  void exit.then(
+    () => (closed = true),
+    () => (closed = true),
+  );
   // A stopped sign-in exits 0 too, having stored nothing: `stopped` says why it failed.
   let stopped: string | null = null;
   // SIGINT, not SIGTERM: cswap then stops Claude Code's sign-in and removes what it stored. The app's Stop and the action's
@@ -119,6 +124,8 @@ async function signIn(cswap: Cswap, slot: string | null, io: Io, who: string): P
   } finally {
     clearTimeout(noLink);
     clearTimeout(late);
+    // A failed reply or line leaves cswap waiting for a code that never comes.
+    if (!closed) child.kill('SIGINT');
   }
 }
 

@@ -121,6 +121,11 @@ await test('add-login: runs cswap login without a slot, and a sign-in without a 
   });
   await assert.rejects(signInNew(noCode.cswap, fakeIo([]).io), /no sign-in code came/);
   assert.deepEqual(noCode.children[0]?.signals, ['SIGINT']);
+  // A reply that fails stops cswap too, instead of leaving it waiting for the code.
+  const badReply = fakeCswap([], (child) => child.print('stdout', `${LINK}\n`));
+  const failing: Io = { say: () => {}, reply: () => Promise.reject(new Error('a reply must be one JSON line')) };
+  await assert.rejects(signInNew(badReply.cswap, failing), /a reply must be one JSON line/);
+  assert.deepEqual(badReply.children[0]?.signals, ['SIGINT']);
 
   const failed = fakeCswap([], (child) => {
     child.print('stderr', 'Error: You signed in as other@example.com but cswap has it as Account 1.\n');

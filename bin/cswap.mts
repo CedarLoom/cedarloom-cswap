@@ -55,7 +55,13 @@ const io: Io = {
   say: (line) => process.stdout.write(`${JSON.stringify(line)}\n`),
   reply: async () => {
     const next = await lines.next();
-    return next.done === true ? undefined : JSON.parse(next.value);
+    if (next.done === true) return undefined;
+    try {
+      return JSON.parse(next.value);
+    } catch {
+      // The parser's message quotes the line, which may be a key.
+      throw new Error('a reply must be one JSON line, such as "text"');
+    }
   },
 };
 const LONG: Record<string, () => Promise<unknown>> = {

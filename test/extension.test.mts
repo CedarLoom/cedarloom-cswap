@@ -212,4 +212,9 @@ await test('add-key reads the key as a reply line after the settings and hands i
   );
   assert.equal(readFileSync(log, 'utf8'), 'add-token -\n');
   assert.equal(readFileSync(typed, 'utf8'), `${key}\n`);
+  // A key sent without its quotes is no JSON: the refusal does not quote it, and cswap never starts.
+  const unquoted = spawnSync(bin, ['add-key'], { env, input: `{}\n${key}\n`, encoding: 'utf8' });
+  assert.equal(unquoted.status, 1);
+  assert.equal(unquoted.stderr.includes(key.slice(0, 6)), false);
+  assert.equal(readFileSync(log, 'utf8'), 'add-token -\n');
 });
