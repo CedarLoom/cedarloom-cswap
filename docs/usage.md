@@ -44,7 +44,7 @@ An account's own limit replaces the global 5-hour limit only. Its weekly line is
 
 `add` runs `cswap add`, which adds the account Claude Code is signed in as, or refreshes its stored login. `add-key` asks for a Console API key or setup-token in a masked field and types it into `cswap add-token -`: the key reaches cswap on its standard input, never as an argument, and an error cswap prints shows `<key>` in its place. cswap stores it as a new account named `api-key-N@token.local` or `setup-token-N@token.local`.
 
-`remove` runs `cswap remove N --yes` after the app's confirmation, so cswap asks nothing more, and refuses the active account. A cswap without `--yes` refuses the option and removes nothing; the action then names `cswap remove N` to run in a terminal.
+`remove` runs `cswap remove N --yes` after the app's confirmation, so cswap asks nothing more, and refuses the active account. It fails when cswap's reply names another account than the one listed at N, as after a `cswap move` in between. A cswap without `--yes` refuses the option and removes nothing; the action then names `cswap remove N` to run in a terminal.
 
 ## What it runs
 

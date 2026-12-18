@@ -36,8 +36,11 @@ function payload(text: string, what: string): Json {
   return doc;
 }
 
-/** `expires`: when its stored login expires, as cswap prints it, null when it does not say; a new sign-in changes it. */
-export type Account = { number: number; active: boolean; off: boolean; signIn: boolean; expires: string | null };
+/**
+ * `expires`: when its stored login expires, as cswap prints it, null when it does not say; a new sign-in changes it.
+ * `email` stays inside the extension: it checks what cswap removed and reaches no output unmasked.
+ */
+export type Account = { number: number; active: boolean; off: boolean; signIn: boolean; expires: string | null; email: string };
 
 // Whether an account needs a new sign-in: cswap says its refresh token is dead, or its stored login has expired. An expired
 // access token (`token_expired`) is not one: cswap refreshes it on a later pass.
@@ -50,7 +53,8 @@ function accountOf(entry: unknown, now: number): Account {
   const { number, usageStatus: status } = entry;
   if (typeof number !== 'number' || !Number.isSafeInteger(number) || typeof status !== 'string') throw new Error('cswap list printed an account without number or usageStatus');
   const expires = typeof entry['loginExpiresAt'] === 'string' ? entry['loginExpiresAt'] : null;
-  return { number, active: entry['active'] === true, off: entry['disabled'] === true, signIn: needsSignIn(status, expires, now), expires };
+  const email = typeof entry['email'] === 'string' ? entry['email'] : '';
+  return { number, active: entry['active'] === true, off: entry['disabled'] === true, signIn: needsSignIn(status, expires, now), expires, email };
 }
 
 export async function listed(run: Run, now: number): Promise<Account[]> {
@@ -147,14 +151,15 @@ export async function remove(run: Run, { row }: RowCall, now = Date.now()): Prom
   if (account.active) throw new Error(`account ${slot} is the active account: switch to another one first`);
   let said: string;
   try {
-    // shortcut: a `cswap move` between the list and the removal could put another account at that slot; upgrade once cswap removes by an account id that cannot move.
+    // shortcut: a `cswap move` between the list and the removal could put another account at that slot, which the check of
+    // cswap's reply below then reports; upgrade once cswap removes by an account id that cannot move.
     said = await run(['remove', slot, '--yes']);
   } catch (error) {
     const text = error instanceof Error ? error.message : String(error);
     if (text.includes('unrecognized arguments: --yes')) throw new Error(`this cswap asks before it removes: run cswap remove ${slot} in a terminal`, { cause: error });
     throw new Error(masked(text), { cause: error });
   }
-  if (!said.includes(`Account-${slot} (`)) throw new Error(masked(`cswap may have removed another account than ${slot}: ${said.trim()}`));
+  if (!said.includes(`Account-${slot} (${account.email})`)) throw new Error(masked(`cswap may have removed another account than the one listed at ${slot}: ${said.trim()}`));
   return { done: `cswap removed account ${slot}.` };
 }
 

@@ -102,8 +102,9 @@ await test('remove: removes the row account with cswap remove N --yes, and refus
 await test('remove: names the terminal command on a cswap without --yes, and fails a removal cswap reports for another account', async () => {
   const old = fake({ ...READS, 'remove 3 --yes': new Error('cswap: error: unrecognized arguments: --yes') });
   await assert.rejects(remove(old.run, { row: '3' }), { message: 'this cswap asks before it removes: run cswap remove 3 in a terminal' });
-  const moved = fake({ ...READS, 'remove 3 --yes': 'Removed Account-4 (spare@example.com)\n' });
-  await assert.rejects(remove(moved.run, { row: '3' }), { message: 'cswap may have removed another account than 3: Removed Account-4 (<address>)' });
+  // A move put another account at slot 3 between the list and the removal: cswap's reply names it.
+  const moved = fake({ ...READS, 'remove 3 --yes': 'Removed Account-3 (spare@example.com)\n' });
+  await assert.rejects(remove(moved.run, { row: '3' }), { message: 'cswap may have removed another account than the one listed at 3: Removed Account-3 (<address>)' });
 });
 
 await test('turn-on and turn-off: enable or disable the row account, switching away from the active one first', async () => {
