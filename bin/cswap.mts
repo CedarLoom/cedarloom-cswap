@@ -41,7 +41,7 @@ const QUICK: Record<string, () => unknown> = {
   'reset-limit': () => resetLimit(runCswap, rowCall()),
   'turn-on': () => turnOn(runCswap, rowCall()),
   'turn-off': () => turnOff(runCswap, rowCall()),
-  remove: () => remove(rowCall()),
+  remove: () => remove(runCswap, rowCall()),
   add: () => add(runCswap),
   'reset-weekly-limit': () => resetWeeklyLimit(runCswap),
   // A header action's input is its own JSON argument.

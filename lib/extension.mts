@@ -135,12 +135,25 @@ export async function turnOff(run: Run, { row }: RowCall, now = Date.now()): Pro
 }
 
 /**
- * The command that removes the row's account. cswap asks for its own y/N on a terminal and has no option to skip it, so
- * the action removes nothing; the app's confirmation before it is the first of the two.
+ * Removes the row's account with `cswap remove N --yes`: the app's confirmation stands in for cswap's own y/N. Refuses the
+ * active account, whose login Claude Code is using. A cswap without --yes refuses the option before it reads anything.
  */
-export function remove({ row }: RowCall): { command: string; done: string } {
+export async function remove(run: Run, { row }: RowCall, now = Date.now()): Promise<{ done: string }> {
   const slot = slotOf(row);
-  return { command: `cswap remove ${slot}`, done: `Run cswap remove ${slot} in a terminal and answer y: cswap then deletes account ${slot}'s stored login and settings.` };
+  const account = (await listed(run, now)).find((a) => String(a.number) === slot);
+  if (!account) throw new Error(`cswap has no account ${slot}`);
+  if (account.active) throw new Error(`account ${slot} is the active account: switch to another one first`);
+  let said: string;
+  try {
+    // shortcut: a `cswap move` between the list and the removal could put another account at that slot; upgrade once cswap removes by an account id that cannot move.
+    said = await run(['remove', slot, '--yes']);
+  } catch (error) {
+    const text = error instanceof Error ? error.message : String(error);
+    if (text.includes('unrecognized arguments: --yes')) throw new Error(`this cswap asks before it removes: run cswap remove ${slot} in a terminal`, { cause: error });
+    throw new Error(masked(text), { cause: error });
+  }
+  if (!said.includes(`Account-${slot} (`)) throw new Error(masked(`cswap may have removed another account than ${slot}: ${said.trim()}`));
+  return { done: `cswap removed account ${slot}.` };
 }
 
 /** Adds the account Claude Code is signed in as, or refreshes its login when cswap has it already. */

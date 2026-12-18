@@ -16,7 +16,7 @@ The app asks before it runs an action.
 | Account 2 uses the global limit again | `cedarloom ext run cswap reset-limit --row '"2"'` |
 | Switch account 3 off, or on again | `cedarloom ext run cswap turn-off --row '"3"'`, `cedarloom ext run cswap turn-on --row '"3"'` |
 | Sign in to account 2 again | `cedarloom ext run cswap login --row '"2"'`, then type the code as a JSON line: `"abc#123"` |
-| The command that removes account 3 | `cedarloom ext run cswap remove --row '"3"'` |
+| Remove account 3 | `cedarloom ext run cswap remove --row '"3"'` |
 | Add the account Claude Code is signed in as | `cedarloom ext run cswap add` |
 | Sign in to another account and add it | `cedarloom ext run cswap add-login`, then type the code as a JSON line |
 | Add a Console API key or setup-token | `cedarloom ext run cswap add-key`, then paste the key as a JSON line: `"sk-ant-..."` |
@@ -44,8 +44,8 @@ An account's own limit replaces the global 5-hour limit only. Its weekly line is
 
 `add` runs `cswap add`, which adds the account Claude Code is signed in as, or refreshes its stored login. `add-key` asks for a Console API key or setup-token in a masked field and types it into `cswap add-token -`: the key reaches cswap on its standard input, never as an argument, and an error cswap prints shows `<key>` in its place. cswap stores it as a new account named `api-key-N@token.local` or `setup-token-N@token.local`.
 
-`remove` names the command that removes an account, such as `cswap remove 3`, and removes nothing: cswap asks y/N on a terminal before it removes and has no option to skip that question. Run the command in a terminal and answer `y`.
+`remove` runs `cswap remove N --yes` after the app's confirmation, so cswap asks nothing more, and refuses the active account. A cswap without `--yes` refuses the option and removes nothing; the action then names `cswap remove N` to run in a terminal.
 
 ## What it runs
 
-Only these cswap commands, without a shell: `list --json`, `switch N --json`, `switch --json`, `enable N`, `disable N`, `threshold N PCT`, `threshold N --unset`, `config set autoswitch.threshold PCT`, `config set autoswitch.weeklyThreshold PCT`, `config unset autoswitch.weeklyThreshold`, `config set autoswitch.model NAMES`, `config unset autoswitch.model`, `add`, `login N`, `login` and `add-token -`. It reads account numbers and states; no output names an account's address, and an address in cswap's own error is masked.
+Only these cswap commands, without a shell: `list --json`, `switch N --json`, `switch --json`, `enable N`, `disable N`, `threshold N PCT`, `threshold N --unset`, `config set autoswitch.threshold PCT`, `config set autoswitch.weeklyThreshold PCT`, `config unset autoswitch.weeklyThreshold`, `config set autoswitch.model NAMES`, `config unset autoswitch.model`, `add`, `login N`, `login`, `add-token -` and `remove N --yes`. It reads account numbers and states; no output names an account's address, and an address in cswap's own error is masked.

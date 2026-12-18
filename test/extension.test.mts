@@ -91,12 +91,19 @@ await test('reset-limit: the account uses the global limit again, its row key a 
   assert.deepEqual(ran, ['threshold 1 --unset']);
 });
 
-await test('remove: names the command that removes the row account and runs no cswap', () => {
-  assert.deepEqual(remove({ row: '3' }), {
-    command: 'cswap remove 3',
-    done: "Run cswap remove 3 in a terminal and answer y: cswap then deletes account 3's stored login and settings.",
-  });
-  assert.throws(() => remove({ row: '3 --yes' }), /the row key must be an account number/);
+await test('remove: removes the row account with cswap remove N --yes, and refuses the active one before cswap runs', async () => {
+  const { run, ran } = fake({ ...READS, 'remove 3 --yes': 'Removed Account-3 (lab@example.com)\n' });
+  assert.deepEqual(await remove(run, { row: '3' }), { done: 'cswap removed account 3.' });
+  await assert.rejects(remove(run, { row: '1' }), /account 1 is the active account: switch to another one first/);
+  await assert.rejects(remove(run, { row: '3 --yes' }), /the row key must be an account number/);
+  assert.deepEqual(ran, ['list --json', 'remove 3 --yes', 'list --json']);
+});
+
+await test('remove: names the terminal command on a cswap without --yes, and fails a removal cswap reports for another account', async () => {
+  const old = fake({ ...READS, 'remove 3 --yes': new Error('cswap: error: unrecognized arguments: --yes') });
+  await assert.rejects(remove(old.run, { row: '3' }), { message: 'this cswap asks before it removes: run cswap remove 3 in a terminal' });
+  const moved = fake({ ...READS, 'remove 3 --yes': 'Removed Account-4 (spare@example.com)\n' });
+  await assert.rejects(remove(moved.run, { row: '3' }), { message: 'cswap may have removed another account than 3: Removed Account-4 (<address>)' });
 });
 
 await test('turn-on and turn-off: enable or disable the row account, switching away from the active one first', async () => {

@@ -167,7 +167,7 @@
     },
     {
       "name": "remove",
-      "description": "Show the command that removes this account from cswap, to run in a terminal; it removes nothing itself.",
+      "description": "Remove this account from cswap, deleting its stored login and settings; the app's confirmation replaces cswap's own question. Refused for the active account.",
       "slot": "accounts.row",
       "row": "id",
       "when": {
@@ -180,13 +180,9 @@
       "output": {
         "type": "object",
         "required": [
-          "command",
           "done"
         ],
         "properties": {
-          "command": {
-            "type": "string"
-          },
           "done": {
             "type": "string"
           }
