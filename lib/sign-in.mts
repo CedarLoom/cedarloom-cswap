@@ -142,10 +142,10 @@ export async function signInNew(cswap: Cswap, io: Io): Promise<{ done: string }>
   // cswap login exits 0 having stored nothing when the browser signed in the account in use on this computer.
   const stored = (await listed(cswap.run, Date.now())).some((account) => {
     const was = before.find((old) => old.number === account.number);
-    return was === undefined || (was.signIn && !account.signIn);
+    return was === undefined || (was.signIn && !account.signIn) || was.expires !== account.expires;
   });
   if (!stored) throw new Error('cswap added no account: the browser signed in to one cswap holds or this computer uses. Sign in to another one in a private window');
-  return { done: 'cswap added the account that signed in.' };
+  return { done: 'cswap added or renewed the account that signed in.' };
 }
 
 /** Asks for an API key or setup-token and types it into `cswap add-token -`; no line, error or argument holds it. */

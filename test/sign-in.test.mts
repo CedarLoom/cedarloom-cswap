@@ -93,11 +93,14 @@ await test('login: refuses an account that needs no new sign-in before cswap log
 
 await test('add-login: runs cswap login without a slot, and a sign-in without a code, ended by cswap or storing nothing fails with its error, address hidden', async () => {
   const done = fakeCswap([LIST, RENEWED], signedIn);
-  assert.deepEqual(await signInNew(done.cswap, fakeIo(['abc']).io), { done: 'cswap added the account that signed in.' });
+  assert.deepEqual(await signInNew(done.cswap, fakeIo(['abc']).io), { done: 'cswap added or renewed the account that signed in.' });
   assert.deepEqual(done.started, [['login']]);
   // cswap exits 0 having stored nothing: the list is the same after.
   const kept = fakeCswap([LIST, LIST], signedIn);
   await assert.rejects(signInNew(kept.cswap, fakeIo(['abc']).io), /cswap added no account/);
+  // A new login in a slot cswap had: only its expiry changes.
+  const updated = fakeCswap([LIST, LIST.replace('2027-01-30T09:00:00Z', '2027-02-28T09:00:00Z')], signedIn);
+  assert.deepEqual(await signInNew(updated.cswap, fakeIo(['abc']).io), { done: 'cswap added or renewed the account that signed in.' });
 
   // cswap fails after the link, before any code came: its own error, not a missing code.
   const ended = fakeCswap([], (child) => {

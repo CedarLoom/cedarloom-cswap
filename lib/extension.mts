@@ -36,7 +36,8 @@ function payload(text: string, what: string): Json {
   return doc;
 }
 
-export type Account = { number: number; active: boolean; off: boolean; signIn: boolean };
+/** `expires`: when its stored login expires, as cswap prints it, null when it does not say; a new sign-in changes it. */
+export type Account = { number: number; active: boolean; off: boolean; signIn: boolean; expires: string | null };
 
 // Whether an account needs a new sign-in: cswap says its refresh token is dead, or its stored login has expired. An expired
 // access token (`token_expired`) is not one: cswap refreshes it on a later pass.
@@ -48,7 +49,8 @@ function accountOf(entry: unknown, now: number): Account {
   if (!isObject(entry)) throw new Error('cswap list printed an account that is no object');
   const { number, usageStatus: status } = entry;
   if (typeof number !== 'number' || !Number.isSafeInteger(number) || typeof status !== 'string') throw new Error('cswap list printed an account without number or usageStatus');
-  return { number, active: entry['active'] === true, off: entry['disabled'] === true, signIn: needsSignIn(status, entry['loginExpiresAt'], now) };
+  const expires = typeof entry['loginExpiresAt'] === 'string' ? entry['loginExpiresAt'] : null;
+  return { number, active: entry['active'] === true, off: entry['disabled'] === true, signIn: needsSignIn(status, expires, now), expires };
 }
 
 export async function listed(run: Run, now: number): Promise<Account[]> {
