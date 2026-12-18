@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.0](https://github.com/CedarLoom/cedarloom-cswap/compare/v0.1.0...v0.2.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* mount cswap's controls in the Accounts page slots and drop the accounts view ([#7](https://github.com/CedarLoom/cedarloom-cswap/issues/7))
+
+### Features
+
+* mount cswap's controls in the Accounts page slots and drop the accounts view ([#7](https://github.com/CedarLoom/cedarloom-cswap/issues/7)) ([1391a71](https://github.com/CedarLoom/cedarloom-cswap/commit/1391a7120e8cf4a175cf4f854b062777232ed14c))
+
 ## 0.1.0 (2026-12-17)
 
 
