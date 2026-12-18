@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.0](https://github.com/CedarLoom/cedarloom-cswap/compare/v0.2.1...v0.3.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* bring the extension to parity with the Orca cswap plugin: on/off, model groups, sign-in, add and remove ([#19](https://github.com/CedarLoom/cedarloom-cswap/issues/19))
+
+### Features
+
+* bring the extension to parity with the Orca cswap plugin: on/off, model groups, sign-in, add and remove ([#19](https://github.com/CedarLoom/cedarloom-cswap/issues/19)) ([1b5b282](https://github.com/CedarLoom/cedarloom-cswap/commit/1b5b282c80ade47c7c7a77a8c0bce34b1e3fbccc))
+
+
+### Documentation
+
+* write down the CI deviations from the shared checklist ([#21](https://github.com/CedarLoom/cedarloom-cswap/issues/21)) ([0290c0a](https://github.com/CedarLoom/cedarloom-cswap/commit/0290c0a653bbb4d7759d82178c492ab0d605f362))
+
 ## [0.2.1](https://github.com/CedarLoom/cedarloom-cswap/compare/v0.2.0...v0.2.1) (2026-12-18)
 
 
