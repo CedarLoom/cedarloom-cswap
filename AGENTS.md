@@ -5,7 +5,7 @@ This repository holds the cswap extension of CedarLoom: `cedarloom-extension.jso
 ## Commands
 
 - `npm ci --ignore-scripts`: installs TypeScript, the Node.js typings, Oxlint and `oxlint-tsgolint`.
-- `npm run typecheck`: checks that every tracked tsconfig meets the strict standard (`scripts/tsconfig-standard.mjs`), then typechecks.
+- `npm run typecheck`: checks that every tracked tsconfig meets the strict standard (`tsconfig-standard` of `@landinhaus/workflows`, a dev dependency pinned to a release of LandinHaus/workflows), then typechecks.
 - `npm run lint`: Oxlint with type-aware rules and the size limits in `.oxlintrc.json`.
 - `npm test`: the tests in `test/`, against a fake cswap.
 
