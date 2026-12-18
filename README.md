@@ -13,7 +13,7 @@ cedarloom ext add https://github.com/CedarLoom/cedarloom-cswap.git
 cedarloom ext approve cswap
 ```
 
-`ext approve` shows every action and setting first. Once the extension is in CedarLoom's approved catalog, `cedarloom ext add cswap` installs the reviewed commit and approves it with one confirm.
+`ext approve` shows every action and setting first. CedarLoom's approved catalog lists cswap: `cedarloom ext add cswap` installs the commit the catalog pins, and approving that commit takes one confirm.
 
 ## Quick start
 
