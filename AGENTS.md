@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This repository holds the cswap extension of CedarLoom: `cedarloom-extension.json` is its manifest (the contract is the Extensions page of the CedarLoom docs), `bin/cswap.mts` the one program its commands and actions run, `lib/extension.mts` what each does and `lib/cswap.mts` how cswap runs. CedarLoom runs the TypeScript directly: there is no build step.
+This repository holds the cswap extension of CedarLoom: `cedarloom-extension.json` is its manifest (the contract is the Extensions page of the CedarLoom docs), `bin/cswap.mts` the one program its actions run, `lib/extension.mts` what each does and `lib/cswap.mts` how cswap runs. CedarLoom runs the TypeScript directly: there is no build step.
 
 ## Commands
 

@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { accounts, applyLimits, login, resetLimit, setLimit, use } from '../lib/extension.mts';
-import { config, expiringList, LIST, notSwitched, switched } from './fixtures.mts';
+import { applyLimits, login, resetLimit, setLimit, use } from '../lib/extension.mts';
+import { expiringList, LIST, notSwitched, switched } from './fixtures.mts';
 
 // A cswap that answers each command line from `answers` and records it; an Error answer fails the call with its message.
 const fake = (answers: Record<string, string | Error>) => {
@@ -22,28 +22,7 @@ const fake = (answers: Record<string, string | Error>) => {
   return { run, ran };
 };
 
-const READS = { 'list --json': LIST, 'config list --json': config(95, null) };
-
-await test('accounts: one row per account with its usage beside its lines and its own limit, and no address', async () => {
-  const { run } = fake(READS);
-  const table = await accounts(run, Date.parse('2026-12-17T10:00:00Z'));
-  assert.deepEqual(table, {
-    columns: ['Account', 'Active', 'Status', '5-hour usage', 'Weekly usage', '5-hour limit', 'Sign-in'],
-    rows: [
-      ['1', true, 'ok', '42% of 80%', '61.5% of 80%', '80%', 'ok'],
-      ['2', false, 'relogin_required', null, null, 'uses global', 'needed: cswap login 2'],
-      ['3', false, 'off', '0% of 95%', '9% of 95%', 'uses global', 'ok'],
-      ['4', false, 'token_expired', null, null, 'uses global', 'ok'],
-    ],
-  });
-  assert.doesNotMatch(JSON.stringify(table), /@/);
-});
-
-await test('accounts: a set weekly limit is every account weekly line', async () => {
-  const { run } = fake({ ...READS, 'config list --json': config(95, 90) });
-  const { rows } = await accounts(run, Date.parse('2026-12-17T10:00:00Z'));
-  assert.deepEqual(rows[0]?.slice(3, 5), ['42% of 80%', '61.5% of 90%']);
-});
+const READS = { 'list --json': LIST };
 
 await test('use: switches to the row account and refuses one that is off or needs a sign-in before switching', async () => {
   const { run, ran } = fake({ ...READS, 'switch 1 --json': switched(1) });
@@ -165,7 +144,7 @@ await test('the command reads its row from its JSON argument and its settings fr
   for (const name of ['purge', 'constructor']) {
     const unknown = spawnSync(bin, [name], { env, input: '{}\n', encoding: 'utf8' });
     assert.equal(unknown.status, 1);
-    assert.equal(unknown.stderr, `cswap extension: no command ${name}\n`);
+    assert.equal(unknown.stderr, `cswap extension: no action ${name}\n`);
   }
   assert.equal(
     readFileSync(log, 'utf8'),
