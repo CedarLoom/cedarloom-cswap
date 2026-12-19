@@ -8,6 +8,7 @@
       "description": "Make this account the active one; refused for an account that is off or needs a new sign-in.",
       "slot": "accounts.row",
       "row": "id",
+      "role": "use",
       "when": {
         "provider": "cswap"
       },
@@ -33,6 +34,7 @@
       "description": "Switch this account on, back into cswap's rotation.",
       "slot": "accounts.row",
       "row": "id",
+      "role": "turn-on",
       "when": {
         "provider": "cswap"
       },
@@ -58,6 +60,7 @@
       "description": "Switch this account off, out of cswap's rotation; the active one is first switched away from. Refused for the last account that is on.",
       "slot": "accounts.row",
       "row": "id",
+      "role": "turn-off",
       "when": {
         "provider": "cswap"
       },
@@ -83,6 +86,7 @@
       "description": "Set this account's own 5-hour limit in percent; cswap takes 40 to 99.9.",
       "slot": "accounts.row",
       "row": "id",
+      "role": "set-limit",
       "when": {
         "provider": "cswap"
       },
@@ -113,6 +117,7 @@
       "description": "Clear this account's own limit, so it uses the global 5-hour limit.",
       "slot": "accounts.row",
       "row": "id",
+      "role": "reset-limit",
       "when": {
         "provider": "cswap"
       },
@@ -138,6 +143,7 @@
       "description": "Sign in to this account again: shows the sign-in link cswap login prints, then asks for the code the page shows. Changes the stored login.",
       "slot": "accounts.row",
       "row": "id",
+      "role": "sign-in",
       "when": {
         "provider": "cswap"
       },
@@ -170,6 +176,7 @@
       "description": "Remove this account from cswap, deleting its stored login and settings; the app's confirmation replaces cswap's own question. Refused for the active account.",
       "slot": "accounts.row",
       "row": "id",
+      "role": "remove",
       "when": {
         "provider": "cswap"
       },

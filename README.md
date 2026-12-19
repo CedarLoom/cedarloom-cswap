@@ -17,7 +17,7 @@ cedarloom ext approve cswap
 
 ## Quick start
 
-Open Accounts in the CedarLoom app: each cswap account row carries the `use`, `turn-on`, `turn-off`, `set-limit`, `reset-limit`, `login` and `remove` actions, and the page header holds the limit settings, `apply-limits`, `reset-weekly-limit`, `set-model-limits`, `add`, `add-login` and `add-key`. These show where the app lists cswap as the accounts provider; until it does, add the first account with `cswap add` or `cswap login` in a terminal, or with the command lines in the [usage guide](docs/usage.md).
+Open Accounts in the CedarLoom app: each cswap account row carries `use` as its button, `turn-on` and `turn-off` as its on switch, `set-limit` and `reset-limit` in its Limits popover, and `login` and `remove` in its menu, and the page header holds the limit settings, `apply-limits`, `reset-weekly-limit`, `set-model-limits`, `add`, `add-login` and `add-key`. These show where the app lists cswap as the accounts provider; until it does, add the first account with `cswap add` or `cswap login` in a terminal, or with the command lines in the [usage guide](docs/usage.md).
 
 ## Docs
 

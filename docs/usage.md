@@ -2,7 +2,7 @@
 
 cedarloom-cswap adds no tab of its own. CedarLoom's built-in Accounts page lists every account cswap manages, with its usage, limits and sign-in state, and the extension mounts its controls there:
 
-- **On each cswap row** (`accounts.row`, shown on rows whose provider is `cswap`): `use`, `turn-on`, `turn-off`, `set-limit`, `reset-limit`, `login` and `remove`. The row's key is the account number cswap gives it, never an address.
+- **On each cswap row** (`accounts.row`, shown on rows whose provider is `cswap`): `use`, `turn-on`, `turn-off`, `set-limit`, `reset-limit`, `login` and `remove`, each with the `role` that places it in the row (`login`'s is `sign-in`). The row's key is the account number cswap gives it, never an address.
 - **In the Accounts page header** (`accounts.header`): `apply-limits`, `reset-weekly-limit`, `set-model-limits`, `add`, `add-login` and `add-key`, shown while a cswap row is on the page, and the `five-hour-limit` and `weekly-limit` settings, shown always, since a setting takes no `when`.
 
 The app asks before it runs an action.
