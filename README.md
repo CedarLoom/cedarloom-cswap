@@ -6,7 +6,7 @@ A CedarLoom extension that puts cswap's controls on the built-in Accounts page o
 
 ## Install
 
-You need cswap 1.7 or later on your `PATH` and a CedarLoom whose app runs long-running actions and masks a reply marked `writeOnly`.
+You need cswap 1.7 or later on your `PATH` and a CedarLoom whose app runs long-running actions, masks a reply marked `writeOnly` and places row actions by their `role`; an older `cedarloom ext add` refuses the manifest.
 
 ```sh
 cedarloom ext add https://github.com/CedarLoom/cedarloom-cswap.git
