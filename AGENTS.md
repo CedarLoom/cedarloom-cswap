@@ -9,7 +9,7 @@ This repository holds the cswap extension of CedarLoom: `cedarloom-extension.jso
 - `npm run lint`: Oxlint with type-aware rules and the size limits in `.oxlintrc.json`.
 - `npm test`: the tests in `test/`, against a fake cswap.
 
-CI runs these on Node.js 26 and 22.18.0, plus `reuse lint`, through `.github/workflows/ci.yml`, whose `gates` job runs actionlint, zizmor, typos, dependency review, the title check and the em dash and emoji check (LandinHaus/workflows).
+CI runs these on Node.js 26 and 22.18.0, plus `reuse lint`, through `.github/workflows/ci.yml`, whose `gates` job runs actionlint, zizmor, dependency review, the title check and the em dash and emoji check (LandinHaus/workflows).
 
 ## Rules
 
