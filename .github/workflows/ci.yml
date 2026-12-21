@@ -3,13 +3,14 @@ name: CI
 # One required check: `check`. The shared gates and CodeQL come from LandinHaus/workflows; the jobs below are this
 # repository's own: REUSE and the Node.js checks.
 on:
+  # CodeQL only: the merge queue has tested the merged tree.
   push:
     branches: [main]
   pull_request:
     types: [opened, reopened, synchronize]
   merge_group:
   schedule:
-    - cron: '37 5 * * 1' # Monday 05:37, CodeQL and zizmor on unchanged code
+    - cron: '47 2 * * 1' # Monday 02:47, CodeQL and zizmor on unchanged code
       timezone: Europe/Berlin
 
 permissions: {}
@@ -20,6 +21,7 @@ concurrency:
 
 jobs:
   gates:
+    if: ${{ github.event_name != 'push' }}
     permissions: { contents: read, pull-requests: read }
     uses: LandinHaus/workflows/.github/workflows/gates.yml@9dc07bb8bfc8eb37087a3ee9f9bc2ba8ec3aeca0 # v0.14.1
     with:
@@ -32,6 +34,7 @@ jobs:
       languages: '["actions", "javascript-typescript"]'
       queries: security-and-quality
   repository:
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -44,6 +47,7 @@ jobs:
       - name: REUSE
         run: docker run --rm -v "$PWD":/data:ro -w /data mirror.gcr.io/fsfe/reuse@sha256:2748d04c2adeb747c9a44831bc99a9cbfd7bf7ff6fc371a4b63204944e3e47b6 lint # 6.3.0
   node:
+    if: ${{ github.event_name != 'push' }}
     strategy:
       fail-fast: false
       matrix:
@@ -73,7 +77,7 @@ jobs:
       - name: Test
         run: npm test
   check:
-    if: always()
+    if: ${{ always() && github.event_name != 'push' }}
     needs: [gates, repository, node]
     runs-on: ubuntu-latest
     timeout-minutes: 5
