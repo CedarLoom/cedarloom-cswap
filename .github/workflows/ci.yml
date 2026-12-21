@@ -48,7 +48,8 @@ jobs:
       fail-fast: false
       matrix:
         # 22.18.0 is the lowest Node.js that strips TypeScript types by default, which the extension runs on.
-        node: ['26.15.0', '22.18.0']
+        # a pull request runs the newest Node.js only; the merge queue, the push to main and the weekly run run both
+        node: ${{ fromJSON(github.event_name == 'pull_request' && '["26.15.0"]' || '["26.15.0", "22.18.0"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -63,7 +64,7 @@ jobs:
           cache: npm
       - name: Install
         run: npm ci --ignore-scripts --no-audit --no-fund
-      # Neither depends on the Node.js version: one leg runs them, both run the tests.
+      # Neither depends on the Node.js version: the newest leg runs them, every leg runs the tests.
       - if: ${{ matrix.node == '26.15.0' }}
         name: Typecheck
         run: npm run typecheck
