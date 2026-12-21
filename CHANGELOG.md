@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/CedarLoom/cedarloom-cswap/compare/v0.3.0...v0.4.0) (2026-12-21)
+
+
+### Features
+
+* each row action names its role, which places it in the Accounts row ([#26](https://github.com/CedarLoom/cedarloom-cswap/issues/26)) ([3f109a9](https://github.com/CedarLoom/cedarloom-cswap/commit/3f109a96af0f5ba7d97fe658b45efee5e5ea5488))
+
 ## [0.3.0](https://github.com/CedarLoom/cedarloom-cswap/compare/v0.2.1...v0.3.0) (2026-12-18)
 
 
