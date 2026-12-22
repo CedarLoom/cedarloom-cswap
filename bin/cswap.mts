@@ -1,13 +1,16 @@
 #!/usr/bin/env node
-// The extension's one program: `cedarloom ext run cswap <name>` runs it with the action name, a row action's
+// The extension's one program. As the accounts provider `cswap/cswap`, CedarLoom runs it with `accounts`, the subcommand and
+// its JSON argument, and it prints one JSON answer. `cedarloom ext run cswap <name>` runs it with the action name, a row action's
 // `{"row", "input"}` as the next argument, and the extension's settings as one JSON line on standard input; a long-running
 // action reads each reply as a further JSON line there. A quick action prints one JSON answer; a long-running one prints
 // its progress and ask lines, then `{"output": ...}`. A refusal goes to standard error with exit status 1.
 import { createInterface } from 'node:readline';
-import { cswapRunner, runCswap, spawnCswap } from '../lib/cswap.mts';
+import { check, pick, read, wrap } from '../lib/accounts.mts';
+import { cswapRunner, readCswap, runCswap, spawnCswap } from '../lib/cswap.mts';
 import {
   add,
   applyLimits,
+  isObject,
   masked,
   remove,
   resetLimit,
@@ -21,8 +24,6 @@ import {
 } from '../lib/extension.mts';
 import { addKey, type Cswap, type Io, signInAgain, signInNew } from '../lib/sign-in.mts';
 
-const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
-
 // The JSON object a text holds, or the refusal naming what it was.
 function objectOf(text: string, what: string): Record<string, unknown> {
   const value: unknown = JSON.parse(text);
@@ -30,12 +31,25 @@ function objectOf(text: string, what: string): Record<string, unknown> {
   return value;
 }
 
-const [name = '', call = '{}'] = process.argv.slice(2);
+const [name = '', call = '{}', asked = '{}'] = process.argv.slice(2);
 const rowCall = (): RowCall => objectOf(call, 'the row argument');
 const lines = createInterface({ input: process.stdin, crlfDelay: Infinity })[Symbol.asyncIterator]();
 const settings = async (): Promise<Record<string, unknown>> => objectOf(((await lines.next()).value ?? '').trim() || '{}', 'the settings');
 
+// CedarLoom checks the argument against its accounts schema before it runs this program.
+const ACCOUNTS: Record<string, () => unknown> = {
+  read: () => read(readCswap, JSON.parse(asked)),
+  check: () => check(readCswap, JSON.parse(asked)),
+  pick: () => pick(JSON.parse(asked)),
+  wrap: () => wrap(JSON.parse(asked)),
+};
+
 const QUICK: Record<string, () => unknown> = {
+  accounts: () => {
+    const answer = Object.hasOwn(ACCOUNTS, call) ? ACCOUNTS[call] : undefined;
+    if (!answer) throw new Error(`cswap extension: no accounts subcommand ${call}`);
+    return answer();
+  },
   use: () => use(runCswap, rowCall()),
   'set-limit': () => setLimit(runCswap, rowCall()),
   'reset-limit': () => resetLimit(runCswap, rowCall()),
