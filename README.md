@@ -6,7 +6,7 @@ A CedarLoom extension that gives CedarLoom your cswap accounts. Its accounts pro
 
 ## Install
 
-You need cswap 1.7 or later on your `PATH` and CedarLoom 0.60 or later.
+You need cswap 1.7 or later on your `PATH` and CedarLoom 0.62 or later. CedarLoom 0.60 and 0.61 start no worker on an extension's accounts provider.
 
 ```sh
 cedarloom ext add https://github.com/CedarLoom/cedarloom-cswap.git
