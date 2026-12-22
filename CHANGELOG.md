@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.5.0](https://github.com/CedarLoom/cedarloom-cswap/compare/v0.4.0...v0.5.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* an accounts provider reads, checks, picks and wraps cswap accounts ([#41](https://github.com/CedarLoom/cedarloom-cswap/issues/41))
+
+### Features
+
+* an accounts provider reads, checks, picks and wraps cswap accounts ([#41](https://github.com/CedarLoom/cedarloom-cswap/issues/41)) ([5667fe4](https://github.com/CedarLoom/cedarloom-cswap/commit/5667fe4c7b93353b3bc59de609056bb931149f37))
+
+
+### Bug fixes
+
+* say that the limits are percent used ([#39](https://github.com/CedarLoom/cedarloom-cswap/issues/39)) ([386535d](https://github.com/CedarLoom/cedarloom-cswap/commit/386535d8a3b477c3d2426b6fe32120b104eb224a))
+* the command that opens a session also works on the active account ([#42](https://github.com/CedarLoom/cedarloom-cswap/issues/42)) ([133d92e](https://github.com/CedarLoom/cedarloom-cswap/commit/133d92e926e237d53c65de6e13ed4e46d63e27c9))
+
 ## [0.4.0](https://github.com/CedarLoom/cedarloom-cswap/compare/v0.3.0...v0.4.0) (2026-12-21)
 
 
