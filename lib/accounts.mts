@@ -217,8 +217,11 @@ const isProgram = (file: string): boolean => {
   }
 };
 
-/** The command that runs Claude Code with `args` in the account's own session profile; the active account stays as it is. */
-export function wrap({ account, args }: { account: string; args: string[] }, path = process.env['PATH'] ?? ''): { file: string; args: string[] } {
+/**
+ * The command that runs Claude Code with `args` in the account's own session profile; the active account stays as it is. An
+ * interactive one, which a person runs later, also runs once the account is the active one, where cswap refuses `--require-session`.
+ */
+export function wrap({ account, args, interactive }: { account: string; args: string[]; interactive?: true }, path = process.env['PATH'] ?? ''): { file: string; args: string[] } {
   const slot = slotOf(account);
   const file = path
     .split(delimiter)
@@ -226,5 +229,5 @@ export function wrap({ account, args }: { account: string; args: string[] }, pat
     .map((folder) => join(folder, 'cswap'))
     .find((candidate) => isProgram(candidate));
   if (file === undefined) throw new Error('cswap is in no absolute folder of PATH');
-  return { file, args: ['run', slot, '--require-session', '--', ...args] };
+  return { file, args: ['run', slot, ...(interactive ? [] : ['--require-session']), '--', ...args] };
 }
