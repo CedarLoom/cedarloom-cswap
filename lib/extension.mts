@@ -7,10 +7,10 @@ export type Run = (args: readonly string[]) => Promise<string>;
 /** What `cedarloom ext run` hands a row action: its row key and, where it declares one, its input. */
 export type RowCall = { readonly [key: string]: unknown };
 
-type Json = Record<string, unknown>;
+export type Json = Record<string, unknown>;
 
-const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
-const isPercent = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100;
+export const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
+export const isPercent = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100;
 // A limit as it was written, every digit kept.
 const exact = (value: number): string => `${value}%`;
 const SLOT = /^[1-9]\d{0,5}$/;
@@ -23,7 +23,7 @@ export const lastError = (stderr: string): string | undefined =>
 export const masked = (text: string): string => text.replace(/[^\s()<>]+@[^\s()<>]+\.[^\s()<>]+/g, '<address>');
 
 // cswap's answer as an object of schemaVersion 1; its error envelope throws its message.
-function payload(text: string, what: string): Json {
+export function payload(text: string, what: string): Json {
   let doc: unknown;
   try {
     doc = JSON.parse(text);
@@ -66,7 +66,7 @@ export async function listed(run: Run, now: number): Promise<Account[]> {
 // The account number a row key names, as text or as a number; anything else never reaches cswap.
 export function slotOf(row: unknown): string {
   const slot = typeof row === 'number' && Number.isSafeInteger(row) ? String(row) : row;
-  if (typeof slot !== 'string' || !SLOT.test(slot)) throw new Error('the row key must be an account number');
+  if (typeof slot !== 'string' || !SLOT.test(slot)) throw new Error('the account key must be an account number');
   return slot;
 }
 

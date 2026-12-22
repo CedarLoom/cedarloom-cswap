@@ -29,5 +29,23 @@ export const cswapRunner = (): Run => {
 /** The runner of an action within the 30 seconds of one process. */
 export const runCswap: Run = cswapRunner();
 
+// CedarLoom ends a reading or check after 13 seconds: cswap ends before that, so the answer names the reason.
+const READ_MS = 10_000;
+
+/**
+ * The runner of the accounts provider, for cswap's reads alone. A failure names the exit status and nothing cswap printed, which may
+ * hold an address, also as the name of a profile folder; output beside a failure is no answer.
+ */
+export const readCswap: Run = (args) =>
+  new Promise((resolve, reject) => {
+    const what = `cswap ${args[0] ?? ''}`;
+    execFile('cswap', args, { shell: false, timeout: READ_MS, killSignal: 'SIGKILL', maxBuffer: MAX_OUTPUT_BYTES, encoding: 'utf8', windowsHide: true }, (error, stdout) => {
+      if (error === null) resolve(stdout);
+      else if (error.code === 'ENOENT') reject(new Error('cswap is not on PATH'));
+      else if (error.killed) reject(new Error(`${what} ran past ${READ_MS / 1000} seconds`));
+      else reject(new Error(`${what} failed${typeof error.code === 'number' ? ` with exit status ${error.code}` : ''}`));
+    });
+  });
+
 /** Starts cswap with these arguments, without a shell, its standard streams piped. */
 export const spawnCswap: Spawn = (args) => spawn('cswap', args, { shell: false, stdio: 'pipe', windowsHide: true });

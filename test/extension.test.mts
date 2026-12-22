@@ -37,7 +37,7 @@ await test('use: switches to the row account and refuses one that is off or need
 await test('use: an account key other than a slot number never reaches cswap', async () => {
   const { run, ran } = fake(READS);
   await Promise.all(
-    ['0', '-1', '1 --force', 'work@example.com', 0, -1, 1.5, null].map((row) => assert.rejects(use(run, { row }), /the row key must be an account number/)),
+    ['0', '-1', '1 --force', 'work@example.com', 0, -1, 1.5, null].map((row) => assert.rejects(use(run, { row }), /the account key must be an account number/)),
   );
   assert.deepEqual(ran, []);
 });
@@ -95,7 +95,7 @@ await test('remove: removes the row account with cswap remove N --yes, and refus
   const { run, ran } = fake({ ...READS, 'remove 3 --yes': 'Removed Account-3 (lab@example.com)\n' });
   assert.deepEqual(await remove(run, { row: '3' }), { done: 'cswap removed account 3.' });
   await assert.rejects(remove(run, { row: '1' }), /account 1 is the active account: switch to another one first/);
-  await assert.rejects(remove(run, { row: '3 --yes' }), /the row key must be an account number/);
+  await assert.rejects(remove(run, { row: '3 --yes' }), /the account key must be an account number/);
   assert.deepEqual(ran, ['list --json', 'remove 3 --yes', 'list --json']);
 });
 
@@ -180,7 +180,7 @@ await test('the command reads its row from its JSON argument and its settings fr
   assert.deepEqual(JSON.parse(applied), { done: 'cswap switches away at 90% of the 5-hour usage.' });
   const refused = spawnSync(bin, ['use', '{"row":"1 --force"}'], { env, input: '{}\n', encoding: 'utf8' });
   assert.equal(refused.status, 1);
-  assert.match(refused.stderr, /the row key must be an account number/);
+  assert.match(refused.stderr, /the account key must be an account number/);
   const crashed = spawnSync(bin, ['use', '{"row":"1"}'], { env, input: '{}\n', encoding: 'utf8' });
   assert.equal(crashed.status, 1);
   assert.equal(crashed.stderr, 'PermissionError: <address>\n');
