@@ -83,7 +83,7 @@
     },
     {
       "name": "set-limit",
-      "description": "Set this account's own 5-hour limit in percent; cswap takes 40 to 99.9.",
+      "description": "Set this account's own 5-hour limit in percent used; cswap takes 40 to 99.9.",
       "slot": "accounts.row",
       "row": "id",
       "role": "set-limit",
@@ -370,7 +370,7 @@
   "settings": [
     {
       "name": "five-hour-limit",
-      "description": "The global 5-hour limit in percent: cswap switches away from an account without its own limit at this share of its 5-hour usage. cswap takes 40 to 99.9; apply-limits writes it.",
+      "description": "The global 5-hour limit in percent used: cswap switches away from an account without its own limit at this share of its 5-hour usage. cswap takes 40 to 99.9; apply-limits writes it.",
       "slot": "accounts.header",
       "schema": {
         "type": "number",
@@ -380,7 +380,7 @@
     },
     {
       "name": "weekly-limit",
-      "description": "The global weekly limit in percent, for every account. cswap takes 50 to 99.9; apply-limits writes it.",
+      "description": "The global weekly limit in percent used, for every account. cswap takes 50 to 99.9; apply-limits writes it.",
       "slot": "accounts.header",
       "schema": {
         "type": "number",
