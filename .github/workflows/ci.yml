@@ -35,19 +35,6 @@ jobs:
     with:
       languages: '["actions", "javascript-typescript"]'
       queries: security-and-quality
-  repository:
-    if: ${{ github.event_name != 'push' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      # REUSE 3.3 through REUSE.toml; mirror.gcr.io avoids Docker Hub rate limits, and the digest is bumped by hand.
-      - name: REUSE
-        run: docker run --rm -v "$PWD":/data:ro -w /data mirror.gcr.io/fsfe/reuse@sha256:2748d04c2adeb747c9a44831bc99a9cbfd7bf7ff6fc371a4b63204944e3e47b6 lint # 6.3.0
   node:
     if: ${{ github.event_name != 'push' }}
     strategy:
@@ -70,18 +57,22 @@ jobs:
           cache: npm
       - name: Install
         run: npm ci --ignore-scripts --no-audit --no-fund
-      # Neither depends on the Node.js version: the newest leg runs them, every leg runs the tests.
-      - if: ${{ matrix.node == '26.15.0' }}
+      # None depends on the Node.js version: the newest leg runs them, every leg runs the tests.
+      # REUSE 3.3 through REUSE.toml; mirror.gcr.io avoids Docker Hub rate limits, and the digest is bumped by hand.
+      - if: ${{ !cancelled() && matrix.node == '26.15.0' }}
+        name: REUSE
+        run: docker run --rm -v "$PWD":/data:ro -w /data mirror.gcr.io/fsfe/reuse@sha256:2748d04c2adeb747c9a44831bc99a9cbfd7bf7ff6fc371a4b63204944e3e47b6 lint # 6.3.0
+      - if: ${{ !cancelled() && matrix.node == '26.15.0' }}
         name: Typecheck
         run: npm run typecheck
-      - if: ${{ matrix.node == '26.15.0' }}
+      - if: ${{ !cancelled() && matrix.node == '26.15.0' }}
         name: Lint
         run: npm run lint
       - name: Test
         run: npm test
   check:
     if: ${{ always() && github.event_name != 'push' }}
-    needs: [gates, repository, node]
+    needs: [gates, node]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
