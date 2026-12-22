@@ -168,6 +168,7 @@ await test('the program answers as the accounts provider through cswap on PATH, 
   assert.match(run('read', { agent: 'claude', now: NOW }).stdout, /^\{"agent":"claude","state":"read","accounts":\[\{"agent":"claude","id":"1"/);
   assert.equal(run('pick', { usage: { agent: 'claude', state: 'read', accounts: [account(2)] }, options: { now: NOW } }).stdout, '{"account":{"id":"2","active":false}}\n');
   assert.deepEqual(JSON.parse(run('wrap', { account: '2', args: ['-p', 'go; rm x'] }).stdout), { file: join(bin, 'cswap'), args: ['run', '2', '--require-session', '--', '-p', 'go; rm x'] });
+  assert.deepEqual(JSON.parse(run('wrap', { account: '2', args: ['--resume', 'x'], interactive: true }).stdout), { file: join(bin, 'cswap'), args: ['run', '2', '--', '--resume', 'x'] });
   const refused = run('wrap', { account: '--help', args: [] });
   assert.deepEqual([refused.status, refused.stdout, refused.stderr], [1, '', 'the account key must be an account number\n']);
   assert.match(run('switch', {}).stderr, /no accounts subcommand switch/);

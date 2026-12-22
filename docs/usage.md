@@ -6,7 +6,7 @@ With `accounts.claude` set to `cswap/cswap` in the CedarLoom user config, CedarL
 
 - **Reading.** Every account cswap stores, by its number and alias, with its state, its 5-hour, weekly and model windows and the lines cswap switches at. While those lines are unreadable, or cswap is not on `PATH`, CedarLoom starts no worker on them.
 - **Picking.** A worker gets the account with the most weekly room per hour to its reset, among those under both of their lines. An account that needs a sign-in, was last read over 15 minutes ago or is off is left out, except that the active account counts when it is off; the workers already on an account count against it.
-- **Running.** A worker on another account than the active one runs through `cswap run N --require-session --`, in that account's own session profile. The active account never changes.
+- **Running.** A worker on another account than the active one runs through `cswap run N --require-session --`, in that account's own session profile. The active account never changes. The command that opens a worker's session later leaves out `--require-session`, so it also works once that account is the active one.
 - **Session folders.** A CedarLoom that asks for them gets the folders that hold cswap's session profiles, so it counts the usage of the sessions there. It gets no profile's own name, which holds an address.
 
 ## The controls
@@ -59,4 +59,4 @@ An account's own limit replaces the global 5-hour limit only. Its weekly line is
 
 ## What it runs
 
-Only these cswap commands, without a shell: `list --json`, `config list --json`, `run N --require-session --` with a worker's Claude Code command, `switch N --json`, `switch --json`, `enable N`, `disable N`, `threshold N PCT`, `threshold N --unset`, `config set autoswitch.threshold PCT`, `config set autoswitch.weeklyThreshold PCT`, `config unset autoswitch.weeklyThreshold`, `config set autoswitch.model NAMES`, `config unset autoswitch.model`, `add`, `login N`, `login`, `add-token -` and `remove N --yes`. It reads account numbers, aliases, states and usage; no output names an account's address, and an address in cswap's own error is masked.
+Only these cswap commands, without a shell: `list --json`, `config list --json`, `run N --require-session --` with a worker's Claude Code command, `run N --` where you open its session, `switch N --json`, `switch --json`, `enable N`, `disable N`, `threshold N PCT`, `threshold N --unset`, `config set autoswitch.threshold PCT`, `config set autoswitch.weeklyThreshold PCT`, `config unset autoswitch.weeklyThreshold`, `config set autoswitch.model NAMES`, `config unset autoswitch.model`, `add`, `login N`, `login`, `add-token -` and `remove N --yes`. It reads account numbers, aliases, states and usage; no output names an account's address, and an address in cswap's own error is masked.
