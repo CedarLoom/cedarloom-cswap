@@ -16,7 +16,10 @@ export const cswapRunner = (): Run => {
       const past = new Error(`cswap ${args[0] ?? ''} ran past the ${BUDGET_MS / 1000} seconds the extension has`);
       const left = deadline - Date.now();
       // A call with no time left never starts, so a switch or a write is not killed halfway.
-      if (left <= 0) return reject(past);
+      if (left <= 0) {
+        reject(past);
+        return;
+      }
       execFile('cswap', args, { shell: false, timeout: left, maxBuffer: MAX_OUTPUT_BYTES, encoding: 'utf8', windowsHide: true }, (error, stdout, stderr) => {
         if (error === null || (args.at(-1) === '--json' && typeof error.code === 'number' && stdout.trim() !== '')) resolve(stdout);
         else if (error.code === 'ENOENT') reject(new Error('cswap is not on PATH'));
