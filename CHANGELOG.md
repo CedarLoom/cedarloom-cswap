@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/CedarLoom/cedarloom-cswap/compare/v0.5.0...v0.5.1) (2026-12-24)
+
+
+### Documentation
+
+* the provider needs CedarLoom 0.63 ([#43](https://github.com/CedarLoom/cedarloom-cswap/issues/43)) ([bae4765](https://github.com/CedarLoom/cedarloom-cswap/commit/bae47657be8dcecfd9b3fc7c8fdb94b749c9629c))
+
 ## [0.5.0](https://github.com/CedarLoom/cedarloom-cswap/compare/v0.4.0...v0.5.0) (2026-12-22)
 
 
